@@ -450,6 +450,50 @@ precedence and can store the authentication record elsewhere.
 
 ---
 
+## Remember a browser
+
+To keep a device signed in after its session expires, follow the
+[optional remembered login steps](recipes/login-form.md#keep-a-browser-signed-in).
+Both remembered sign-ins and account previews require `naf/auth` 0.2.5 or later.
+
+## Preview another account
+
+`auth()->runAs($identifier, $authorize, $work)` loads a target
+through the signed-in provider. The authorization callback receives the original
+identity and the target and must explicitly return true. Inside the work callback,
+`user()`, roles, permissions and resource policies use the target. Use
+`authenticatedUser()` for attribution. If the callback throws, Auth restores the original identity before propagating the exception.
+Nested previews and remembered credentials for a preview are rejected.
+
+For a preview across requests, install `naf/session` and supply an access policy.
+This example allows anyone with the `admin` role to preview another account from
+the same provider. Restrict the target in the callback if your application has
+separate organizations or protected accounts.
+
+```php-inline
+use Naf\Auth\Session\SessionImpersonation;
+use function Naf\Auth\auth;
+use function Naf\Session\session;
+
+$preview = new SessionImpersonation(
+    auth(),
+    session(),
+    static fn ($owner, $target) => auth()->hasRole('admin'),
+);
+```
+
+Wrap every request in
+`$preview->run($dispatch)`, including authorization and rendering. Call
+`$preview->start($identifier)` and `$preview->stop()` from CSRF-protected POST
+handlers and redirect. A switch clears the NAF form token. Provider, identity,
+authorization and available security versions are checked on each request.
+Revocation rejects that request. The default session store clears previews on
+login and logout. Custom stores must call `stop()` when the login changes.
+
+Use `auth()->isImpersonating()` to detect the preview. The host controls what it may do. Show the effective identity and an exit
+action, log the original actor and target, and block writes on the server for a
+read-only preview. All tabs sharing the session share the preview.
+
 ## Multiple account sources { #several-sources }
 
 Register as many as you like and name the one you mean. This fragment extends the quickstart
@@ -592,6 +636,9 @@ The following tables summarize the manager methods and public contracts.
 | `setIdentity(IdentityInterface $identity, ?string $provider = null)` | Adopt an already verified identity; optionally persist it. No credential verification. |
 | `logout()` / `reset()` | End the login / forget the loaded model without logging out. |
 | `check()` / `user()` / `id()` / `providerName()` | Is anybody signed in, and who. |
+| `authenticatedUser()` | Original signed-in identity, or null for a guest. |
+| `isImpersonating()` | Whether an account preview is in effect. |
+| `runAs(string $identifier, callable $authorize, callable $work)` | Run the callback with the authorized target and return its result. |
 | `can(...$permissions)` / `canAny(...$permissions)` | All of them / at least one. `bool` |
 | `hasRole(...$roles)` / `hasAnyRole(...$roles)` | All of them / at least one. `bool` |
 | `policy(string $class, callable $rule)` / `allows($action, object $resource)` | Rules for one object. |
@@ -614,6 +661,10 @@ The following tables summarize the manager methods and public contracts.
 | `Provider` | `ModelRepository` | A repository built from a model class, so you need not write an empty one. |
 | `Session` | `StateStoreInterface` | Read, write and clear the two persisted values. |
 | `Session` | `SessionStateStore` | The `naf/session` implementation, with ID rotation. |
+| `Session` | `SessionImpersonation` | Recheck and apply an account preview across requests. |
+| `Remember` | `RememberableIdentity` | Identity with a security version for revoking device credentials. |
+| `Remember` | `RememberLogin` | Issue, resume and forget a device login. |
+| `Remember` | `RememberStore` | Persist and revoke device credentials with PDO. |
 | `Support` | `PasswordHasher` | Hashing, rehash detection, decoy verification. |
 | `Exceptions` | `UnauthenticatedException` | 401. |
 | `Exceptions` | `ForbiddenException` | 403. |

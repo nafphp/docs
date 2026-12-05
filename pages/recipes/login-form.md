@@ -223,6 +223,35 @@ Check the complete flow in the browser:
 Submissions without a valid CSRF token return 400. `csrf()->token()` reuses the session's
 token, so additional forms and open tabs remain valid.
 
+## Keep a browser signed in
+
+With `naf/auth` 0.2.5 or later, offer an unchecked checkbox on the login form
+for people who want to remember their own device. Use HTTPS and a distinct cookie
+name for each application on the same host. The following services live in
+`Naf\Auth\Remember`.
+
+1. Implement `RememberableIdentity` on the account identity. Return an integer
+   from `getSecurityVersion()`. Increment it in the same transaction as changes
+   to credentials, the login address or account status. Reject disabled accounts
+   in the provider.
+2. Create `$store = new RememberStore($pdo)` with the application's PDO connection.
+   Call `$store->install()` in a migration. Schedule `$store->prune()` to remove
+   expired records.
+3. Register `new RememberLogin(auth(), $store, '__Host-example_remember')` as a
+   service. The optional fourth argument sets the lifetime in days (default 90).
+4. After a successful password login, call `issue()` on the service if the user
+   opted in. Otherwise call `forget()` to clear an earlier device credential.
+5. For a guest making a GET request, call `resume()` before redirecting to login.
+   On success it starts a session and returns the identity. Initialize any
+   application-specific session data from that identity. A null result means
+   the person still needs to sign in.
+6. Call `forget()` before `auth()->logout()`.
+
+The host-only cookie uses Secure, HttpOnly and SameSite=Lax. The database stores
+a hash of the validator. Each successful restoration rotates the validator and
+keeps the original expiry. Reusing a spent validator for a known selector revokes
+remembered devices for that provider and account.
+
 ## If the result is different
 
 | What you see | What to check |

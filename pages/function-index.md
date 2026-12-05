@@ -36,7 +36,7 @@ Version **v0.2.14** · [Fundamentals](lifecycle.md)
 
 ## naf/auth
 
-Version **v0.2.4** · [Authentication and permissions](auth.md)
+Version **v0.2.5** · [Authentication and permissions](auth.md)
 
 | Signature | Purpose | Namespace to import from | Guide |
 | --- | --- | --- | --- |
