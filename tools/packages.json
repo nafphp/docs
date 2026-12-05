@@ -22,6 +22,11 @@
   "Naf\\Auth\\Provider\\OrmProvider",
   "Naf\\Auth\\Provider\\PasswordProvider",
   "Naf\\Auth\\Provider\\ProviderInterface",
+  "Naf\\Auth\\Remember\\RememberLogin",
+  "Naf\\Auth\\Remember\\RememberStore",
+  "Naf\\Auth\\Remember\\RememberToken",
+  "Naf\\Auth\\Remember\\RememberableIdentity",
+  "Naf\\Auth\\Session\\SessionImpersonation",
   "Naf\\Auth\\Session\\SessionStateStore",
   "Naf\\Auth\\Session\\StateStoreInterface",
   "Naf\\Auth\\Support\\PasswordHasher",
@@ -2538,7 +2543,7 @@
     "naf/rbac",
     "naf/session"
    ],
-   "version": "v0.2.4"
+   "version": "v0.2.5"
   },
   "auth-ldap": {
    "description": "Optional TLS LDAP provider using the existing NAF Auth contract.",
