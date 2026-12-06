@@ -18,9 +18,9 @@ route()->add('GET', '/', [HomeController::class, 'index'], 'home');
 route()->add('GET', '/ping', fn() => response('Pong!'), 'ping');
 ```
 
-The route name is the fourth argument. Register methods in upper case: `GET`, `POST`, `PUT`,
-`PATCH`, `DELETE`, `OPTIONS` or `HEAD`. Request methods are compared in upper case, so a
-route registered as `'get'` never matches.
+The route name is the fourth argument. By convention, write methods in uppercase.
+Framework **0.2.15+** normalizes methods on registration, so `get` also matches GET
+requests. A literal route such as `/ping` also requires an exact ending. A trailing newline prevents a match.
 
 With Framework **0.2.12+**, an explicit matching HEAD route takes precedence; otherwise HEAD
 uses the first matching GET route and sends its metadata without content. GET handlers can

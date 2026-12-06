@@ -62,6 +62,20 @@ receive library fixes by updating their own dependencies; installing a newer sta
 separate operation. See [starter versions and updates](install.md#starter-versions-and-updates)
 and [deployment](deployment.md).
 
+## Upgrading to Framework 0.2.15
+
+```bash
+composer require 'naf/framework:^0.2.15'
+```
+
+Commit the updated lock file. Existing combined parameter reads keep their behavior.
+Use [query() and body()](request-response.md#combined-request-parameters) where only one
+source should supply a value. Use `has()` to distinguish an explicit null from a missing key.
+
+Check [class listeners](events.md) with container bindings. Dispatch now uses the registered
+service, which can share state across calls. [Routing](routing.md) also accepts lowercase
+method registrations and matches literal paths through the exact end of the string.
+
 ## Upgrading to Framework 0.2.12
 
 Existing applications continue to start with `app()->run()`. The additional

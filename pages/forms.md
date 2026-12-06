@@ -72,14 +72,15 @@ produces an undefined-function error.
 
 ## Validation
 
-Pass input and field rules to the shared validator. `param()->all()` combines body and
-query data; use the request body accessor when the input source matters:
+Pass the submitted body and field rules to the shared validator. The following examples
+use [Framework 0.2.15+](compatibility.md#upgrading-to-framework-0215) so a URL parameter
+cannot supply a missing field. The quick start above also works on older starters.
 
 ```php-inline
 use function Naf\Form\validator;
 use function Naf\param;
 
-validator()->validate(param()->all(), [
+validator()->validate(param()->body(), [
     'email'    => 'required|email',
     'password' => 'required|string|min:8',
 ]);
@@ -132,7 +133,7 @@ validation error instead of reaching code that expects a string.
 use function Naf\Form\validator;
 use function Naf\param;
 
-validator()->validate(param()->all(), [
+validator()->validate(param()->body(), [
     'name' => 'required|min:3',
 ], [
     'name' => [
@@ -184,8 +185,11 @@ The class name `error` is not configurable; style it, or use `has_error()` to pr
 ## Redisplay submitted values { #putting-back-what-was-typed }
 
 A failed validation should not empty the form. `memory()` reads the **current request**
-through `param()`. It neither escapes the value nor persists it across a redirect.
-For HTML, escape it with `s()` from `naf/view`, or `htmlspecialchars()` yourself:
+through the combined `param()->get()` lookup, including query values. To redisplay only
+submitted fields, pass the checked body values to the template as in the
+[contact form](recipes/contact-form.md). `memory()` leaves escaping to you and only
+cannot retain values across a redirect.
+For HTML, escape the value with `s()` from `naf/view`, or `htmlspecialchars()` yourself:
 
 ```html+php
 <?php

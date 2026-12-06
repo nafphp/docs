@@ -49,24 +49,47 @@ by the original header. The method, path, query, cookies and other headers remai
 This correction does not configure proxy trust or change scheme detection. Configure HTTPS
 and trusted proxy headers at the host boundary as before.
 
-## Combined request parameters
+## Request parameters { #combined-request-parameters }
+
+Suppose a client posts to `/orders?id=42` and sends `id=7` in the body. Which ID
+should the handler use? Framework **0.2.15+** lets you choose the source explicitly.
 
 ```php-inline
 use function Naf\param;
 
-$email = param()->get('email');
-$city = param()->get('address.city', 'unknown');
-$data = param()->all();
+$urlId = param()->query('id');     // '42'
+$bodyId = param()->body('id');     // '7' for form data
+$combined = param()->get('id');    // '7' because the body wins
+$hasId = param()->has('id');       // true
 ```
 
-`param()` merges query parameters and parsed form data. If the parsed body is empty and
-`Content-Type` contains `application/json`, it decodes JSON and merges those values instead.
-Body values override query values at the top level. Invalid JSON contributes no values;
-use explicit decoding when malformed JSON must be distinguished from missing fields.
-A literal key containing a dot takes precedence over a nested lookup.
+| Read from | One value with a fallback | All values |
+|---|---|---|
+| URL query string | `param()->query('page', '1')` | `param()->query()` |
+| Request body | `param()->body('address.city', 'unknown')` | `param()->body()` |
+| Combined input | `param()->get('name', '')` | `param()->all()` |
 
-Use the body directly when a value from the query string should not be accepted.
-[Handling a POST request](recipes/post-requests.md) applies this to forms.
+`query()` and `body()` stay within their own source, regardless of the HTTP method.
+For example, if only the URL contains `id`, `body('id')` returns null. Validate the type
+before using a value. Even a field with a string fallback can contain an array.
+
+All three lookups check the exact key first, then follow dots through nested arrays.
+The fallback applies only to missing keys. For `{"profile":{"name":null}}`,
+`has('profile.name')` returns true and `get('profile.name', 'Ada')` returns null.
+`has()` checks the combined input. For a top-level key in one source, use
+`array_key_exists('id', param()->body())` or the equivalent with `query()`.
+
+The body uses the parsed array. If the parsed body is empty and `Content-Type` contains
+`application/json`, NAF decodes the raw body. Invalid JSON and scalar JSON contribute
+no fields. [Decode explicitly](#read-the-request) when malformed JSON needs its own error.
+Check the media type if an endpoint accepts only HTML forms.
+
+Existing `get()` and `all()` calls keep their merge rules. A body value replaces the
+entire query value at the same string key, including nested arrays. The combined array
+appends and renumbers numeric keys. The separate sources preserve their original keys.
+
+See [Handling a POST request](recipes/post-requests.md) for validation and
+[upgrading to Framework 0.2.15](compatibility.md#upgrading-to-framework-0215) for installation.
 
 ## Uploaded files
 
@@ -105,6 +128,20 @@ return json(['message' => 'Created'], 201);
 
 `json()` serializes the value and sets `Content-Type: application/json; charset=UTF-8`.
 For a response with no body use `response('', 204)`, not `json(null, 204)`.
+
+### Set a response cookie
+
+Framework **0.2.15+** supplies defaults for `Naf\Support\Cookie`. This example sends a
+host-only cookie for the browser session with path `/`, `HttpOnly` and `SameSite=Lax`.
+Set `secure: true` on HTTPS. Use `withAddedHeader()` to preserve other cookies.
+
+```php-inline
+use Naf\Support\Cookie;
+use function Naf\response;
+
+$cookie = new Cookie('theme', 'dark', secure: true);
+return response('Saved')->withAddedHeader('Set-Cookie', (string) $cookie);
+```
 
 ## Responses without content
 

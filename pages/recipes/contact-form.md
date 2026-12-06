@@ -20,10 +20,10 @@ flow without configuring a mail server.
 Choose this scenario when a website needs to accept a message. If you only need to display
 pages, start with [the small website](small-website.md). [Compare all scenarios](index.md).
 
-Start from [Your first application](../first-app.md), then install Mail:
+Start from [Your first application](../first-app.md), then install Mail and Framework 0.2.15+ for body-only reads.
 
 ```bash
-composer require naf/mail
+composer require naf/mail 'naf/framework:^0.2.15'
 ```
 
 Starter 0.2.4+ already supplies View, Session and Form 0.2.4, including `csrf()->token()`
@@ -132,35 +132,34 @@ final class ContactController
 {
     public function show(): ResponseInterface
     {
-        return render('contact', ['check' => validator()]);
+        return render('contact', ['check' => validator(), 'fields' => []]);
     }
 
     public function submit(): ResponseInterface
     {
+        $input = param()->body();
         foreach (['name', 'email', 'message'] as $field) {
-            if (!is_string(param()->get($field, ''))) {
+            if (array_key_exists($field, $input) && !is_string($input[$field])) {
                 abort(400, 'Form fields must be strings.');
             }
         }
 
-        $check = validator()->validate(param()->all(), [
+        $check = validator()->validate($input, [
             'name'    => 'required|max:80',
             'email'   => 'required|email',
             'message' => 'required|min:10|max:2000',
         ]);
 
         if (!$check->isValid()) {
-            // Back to the form. What was typed is still in the request, so
-            // memory() finds it — see the template below.
-            return render('contact', ['check' => $check])->withStatus(422);
+            return render('contact', ['check' => $check, 'fields' => $input])->withStatus(422);
         }
 
         $mail = mail()
             ->setFrom('website@example.com')
             ->addTo('office@example.com')
-            ->setReplyTo(param()->get('email'))
+            ->setReplyTo($input['email'])
             ->setSubject('New contact message')
-            ->setContent('From: ' . param()->get('name') . "\n\n" . param()->get('message'), false);
+            ->setContent('From: ' . $input['name'] . "\n\n" . $input['message'], false);
 
         if (!mailer()->send($mail)) {
             throw new \RuntimeException('Could not write the local mail preview.');
@@ -196,7 +195,6 @@ field errors, and escape submitted values when placing them back into the form.
 use function Naf\Form\csrf;
 use function Naf\Form\error;
 use function Naf\Form\error_class;
-use function Naf\Form\memory;
 use function Naf\View\s;
 use function Naf\Session\session;
 use function Naf\route;
@@ -211,18 +209,18 @@ use function Naf\route;
     <label for="name">Your name</label>
     <input id="name" type="text" name="name"
            class="<?= error_class('name', $check) ?>"
-           value="<?= s(memory('name') ?? '') ?>">
+           value="<?= s($fields['name'] ?? '') ?>">
     <?= error('name', $check) ?>
 
     <label for="email">Your email address</label>
     <input id="email" type="email" name="email"
            class="<?= error_class('email', $check) ?>"
-           value="<?= s(memory('email') ?? '') ?>">
+           value="<?= s($fields['email'] ?? '') ?>">
     <?= error('email', $check) ?>
 
     <label for="message">Message</label>
     <textarea id="message" name="message" rows="8"
-              class="<?= error_class('message', $check) ?>"><?= s(memory('message') ?? '') ?></textarea>
+              class="<?= error_class('message', $check) ?>"><?= s($fields['message'] ?? '') ?></textarea>
     <?= error('message', $check) ?>
 
     <input type="hidden" name="_csrf" value="<?= s(csrf()->token()) ?>">
@@ -231,7 +229,7 @@ use function Naf\route;
 </form>
 ```
 
-`memory()` reads the current request, so the visitor can correct a field without retyping
+The controller passes the submitted fields back so the visitor can correct a field without retyping
 the whole message. `error()` displays a field's validation message, and `error_class()` returns
 a class name for styling. Both use the validator passed by the controller; on the initial
 GET, that validator has no errors to display.
