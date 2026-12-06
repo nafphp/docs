@@ -161,6 +161,10 @@ $input->getOption('repeat');      // the value, or an array when given more than
 Repeated options can return an array. Validate option types and reject repeats when a
 command accepts only one value.
 
+Since CLI 0.2.5, call `$this->strictOptions();` in `configure()` to reject undeclared
+options before the command runs. Existing commands continue to ignore unknown options by
+default. Check option values and repetitions in the command as before.
+
 ## Interactive input { #asking-a-question }
 
 ```php-inline
@@ -169,6 +173,33 @@ $name = $input->ask('What is your name? ');
 
 This blocks for interactive input. Commands used by cron or CI should receive required
 values as arguments or options and must not depend on an interactive terminal.
+
+The original `ask()` can add answers to readline history. Use `secret()` for credentials.
+CLI 0.2.5 adds the following methods, which leave answers out of history.
+
+```php-inline
+if ($input->isInteractive()) {
+    $email = $input->prompt(
+        'Email address',
+        validate: static fn(string $s): bool => filter_var($s, FILTER_VALIDATE_EMAIL) !== false,
+        hint: 'Enter a valid email address.',
+    );
+    $role = $input->choice('Role', ['member' => 'Member', 'admin' => 'Administrator'], 'member');
+    if ($input->confirm('Create account?', false)) {
+        $password = $input->secret('Password');
+    }
+}
+```
+
+Prompts go to standard error on a terminal. `prompt()` trims answers, uses the optional
+default for a blank line and repeats on failed validation. `choice()` returns the selected
+key as a string. `confirm()` accepts yes, y, no or n regardless of case. A blank answer
+uses its boolean default (false unless specified).
+
+`secret()` preserves surrounding spaces. Hidden terminal input needs `proc_open`, a POSIX
+shell and `stty`. If hiding input fails the command gets an exception. With piped input,
+each method reads a line without prompting. Invalid piped answers and end of input raise
+`Naf\CLI\Exception\ConsoleException`. Decide explicitly whether an empty secret is valid.
 
 ## Writing output
 

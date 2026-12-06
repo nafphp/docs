@@ -62,6 +62,12 @@ receive library fixes by updating their own dependencies; installing a newer sta
 separate operation. See [starter versions and updates](install.md#starter-versions-and-updates)
 and [deployment](deployment.md).
 
+## Upgrading to Framework 0.2.16
+
+Existing parameter reads are unchanged. Opt into [typed query and body values](request-response.md#read-a-typed-value-from-one-source)
+when an endpoint should reject invalid types. Handle the new HTTP 400 exception if your
+application uses a different error format. No migration is required.
+
 ## Upgrading to Framework 0.2.15
 
 ```bash

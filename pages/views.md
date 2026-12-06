@@ -204,6 +204,9 @@ the same way.
 ```
 
 `s()` escapes strings or flat arrays of strings for HTML text and quoted attributes.
+With View 0.2.5+, strict templates can also pass individual integers, floats and booleans
+directly. For example, `<?= s($userId) ?>` accepts an integer ID. PHP string conversion
+makes true `1` and false an empty string. Use explicit labels for human-readable booleans.
 With Framework 0.2.9+, both quote characters are escaped (`ENT_QUOTES`), invalid UTF-8 is
 replaced (`ENT_SUBSTITUTE`) and `null` becomes an empty string, including in flat arrays.
 Array keys are preserved; nested arrays are not supported. View 0.2.4 requires Framework

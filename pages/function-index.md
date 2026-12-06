@@ -14,7 +14,7 @@ for services exposed through these helpers.
 
 ## naf/framework
 
-Version **v0.2.15** · [Fundamentals](lifecycle.md)
+Version **v0.2.16** · [Fundamentals](lifecycle.md)
 
 | Signature | Purpose | Namespace to import from | Guide |
 | --- | --- | --- | --- |
@@ -58,7 +58,7 @@ Version **v0.1.9** · [Nafinity](built-with/nafinity.md)
 
 ## naf/cli
 
-Version **v0.2.4** · [Console commands](console.md)
+Version **v0.2.5** · [Console commands](console.md)
 
 | Signature | Purpose | Namespace to import from | Guide |
 | --- | --- | --- | --- |
@@ -87,11 +87,12 @@ Version **v0.0.3** · [NafCMS](cms.md)
 
 ## naf/database
 
-Version **v0.2.5** · [Database](database.md)
+Version **v0.2.6** · [Database](database.md)
 
 | Signature | Purpose | Namespace to import from | Guide |
 | --- | --- | --- | --- |
 | <code>database(): ?PDO</code> | — | `Naf\Database` | [Database](database.md) |
+| <code>db(): Naf\Database\Core\Connection</code> | — | `Naf\Database` | [Database](database.md) |
 
 ## naf/flow
 
@@ -103,18 +104,22 @@ Version **v0.1.0** · [Flow](flow.md)
 
 ## naf/form
 
-Version **v0.2.4** · [Forms and validation](forms.md)
+Version **v0.2.5** · [Forms and validation](forms.md)
 
 | Signature | Purpose | Namespace to import from | Guide |
 | --- | --- | --- | --- |
+| <code>checked(bool $on): string</code> | — | `Naf\Form` | [Forms and validation](forms.md) |
 | <code>csrf(): Naf\Form\Support\Csrf</code> | — | `Naf\Form` | [Forms and validation](forms.md) |
+| <code>csrf_field(): string</code> | — | `Naf\Form` | [Forms and validation](forms.md) |
 | <code>error($field, Naf\Form\Core\Validator $validator): ?string</code> | — | `Naf\Form` | [Forms and validation](forms.md) |
 | <code>error_class($field, Naf\Form\Core\Validator $validator): string</code> | — | `Naf\Form` | [Forms and validation](forms.md) |
 | <code>has_error($field, Naf\Form\Core\Validator $validator): bool</code> | — | `Naf\Form` | [Forms and validation](forms.md) |
+| <code>hidden(string $key, string&#124;int&#124;float&#124;bool&#124;null $value): string</code> | — | `Naf\Form` | [Forms and validation](forms.md) |
 | <code>is_post(): bool</code> | — | `Naf\Form` | [Forms and validation](forms.md) |
 | <code>memory(string $key, mixed $default = null): ?string</code> | The submitted value of a field in the current request, for refilling a form | `Naf\Form` | [Forms and validation](forms.md) |
 | <code>memory_checked(string $key, mixed $value = &#x27;on&#x27;): string</code> | — | `Naf\Form` | [Forms and validation](forms.md) |
 | <code>memory_selected(string $key, mixed $expectedValue): string</code> | — | `Naf\Form` | [Forms and validation](forms.md) |
+| <code>selected(string&#124;int&#124;float&#124;bool&#124;null $value, string&#124;int&#124;float&#124;bool&#124;null $expected): string</code> | — | `Naf\Form` | [Forms and validation](forms.md) |
 | <code>validator(): Naf\Form\Core\Validator</code> | — | `Naf\Form` | [Forms and validation](forms.md) |
 
 ## naf/i18n
@@ -225,13 +230,13 @@ Version **v0.1.0** · [File storage](file-storage.md)
 
 ## naf/view
 
-Version **v0.2.4** · [Views and templates](views.md)
+Version **v0.2.5** · [Views and templates](views.md)
 
 | Signature | Purpose | Namespace to import from | Guide |
 | --- | --- | --- | --- |
 | <code>asset(): Naf\View\Core\Asset</code> | — | `Naf\View` | [Views and templates](views.md) |
 | <code>render(string $template, array $vars = []): Psr\Http\Message\ResponseInterface</code> | — | `Naf\View` | [Views and templates](views.md) |
-| <code>s(array&#124;string&#124;null $value): array&#124;string&#124;null</code> | Escape HTML text and quoted attributes; arrays are flat, null becomes an empty string | `Naf\View` | [Views and templates](views.md) |
+| <code>s(array&#124;string&#124;int&#124;float&#124;bool&#124;null $value): array&#124;string&#124;null</code> | Escape HTML text and quoted attributes; arrays are flat, null becomes an empty string | `Naf\View` | [Views and templates](views.md) |
 | <code>view(string $tpl, array $vars = []): string</code> | — | `Naf\View` | [Views and templates](views.md) |
 
 ## naf/websocket
@@ -246,4 +251,4 @@ Version **v0.1.1** · [WebSocket notifications](websocket.md)
 
 </div>
 
-*71 public functions across 23 packages.*
+*76 public functions across 23 packages.*
