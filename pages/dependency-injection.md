@@ -141,6 +141,34 @@ available to `get()` and future constructor injection. Later calls with `singlet
 reuse the cached instance; dependencies built along the way are not separately registered.
 `make()` without that flag still constructs a new object, even if that class is registered.
 
+To share a concrete dependency only when a consumer needs it, register a factory
+in the application bootstrap. For example, two reports can use the same clock.
+
+```php-inline
+use function Naf\app;
+
+final class ReportClock {}
+
+final class Report
+{
+    public function __construct(public readonly ReportClock $clock) {}
+}
+
+$container = app()->container();
+$container->set(ReportClock::class, static fn() => $container->make(ReportClock::class));
+
+$first = $container->make(Report::class);
+$second = $container->make(Report::class);
+// The reports are separate objects. Both receive the same ReportClock.
+```
+
+A shared service lives in its container. PHP-FPM normally creates a new application for
+each request. A queue worker or a host that calls `handle()` repeatedly can keep the same
+container across jobs or requests. Check the dependencies of a shared service too.
+For example, an object that holds the current account could expose it to the next user.
+Replacing or resetting a binding affects future lookups. Existing consumers retain
+their references.
+
 `make()`, `set()` and `reset()` extend PSR-11. With a container that is not an
 `AutoResolvingContainer`, the dispatcher first uses a bound controller; otherwise it
 constructs the controller without arguments. The event manager also constructs class

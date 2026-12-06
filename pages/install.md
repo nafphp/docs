@@ -153,7 +153,7 @@ directory; it includes its own bootstrap, routes and Composer file.
 These notes are for checking an existing project or choosing dependency updates. A fresh
 starter installation can proceed directly to [Your first application](first-app.md).
 
-Starter **0.2.6** requires Framework **0.2.17**. Its lock includes Framework **0.2.17**,
+Starter **0.2.7** requires Framework **0.2.17** or a compatible later release. Its lock includes Framework **0.2.18**,
 Form **0.2.5**, Session **0.2.4**, View **0.2.5** and Nyholm PSR-7 **1.8.3**.
 A fresh installation [prepares plugin declarations](plugins.md#prepare-declarations)
 automatically. No follow-up dependency update is needed.
@@ -162,6 +162,11 @@ The starter no longer requires PDO. Framework supplies HEAD fallback, automatic 
 405 responses with Allow and the optional `handle()` request API; `app()->run()` remains
 unchanged. Form checks every unsafe method and provides `csrf()->token()`; framework guards
 work under CLI and header listeners compose. The [package overview](packages.md) lists releases.
+
+??? info "Versions included in starter 0.2.6"
+
+    Starter **0.2.6** locks Framework 0.2.17, Form 0.2.5, Session 0.2.4 and View 0.2.5.
+    It introduced automatic preparation of plugin declarations through Composer.
 
 ??? info "Versions included in starter 0.2.5"
 
