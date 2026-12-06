@@ -26,6 +26,12 @@ application](../first-app.md). These steps provide the account **demo** with pas
 **local-demo-password** for local use. Starter 0.2.4+ supplies Form 0.2.4 and Session,
 including `csrf()->token()`, which the templates use.
 
+Read credentials only from the submitted body. Install the framework version that provides `body()`.
+
+```bash
+composer require 'naf/framework:^0.2.15'
+```
+
 ??? note "Applications from older starters"
     Starters 0.2.2 and 0.2.3 lock Form 0.2.2. Before using these templates, update with
     `composer require 'naf/form:^0.2.4' --with-all-dependencies`.
@@ -89,33 +95,37 @@ final class SessionController
             return redirect(route('account'));
         }
 
-        return render('login', ['check' => validator(), 'loginError' => null]);
+        return render('login', ['check' => validator(), 'loginError' => null, 'username' => '']);
     }
 
     public function submit(): ResponseInterface
     {
+        $input = param()->body();
         foreach (['username', 'password'] as $field) {
-            if (!is_string(param()->get($field, ''))) {
+            if (array_key_exists($field, $input) && !is_string($input[$field])) {
                 abort(400, 'Credentials must be strings.');
             }
         }
 
-        $check = validator()->validate(param()->all(), [
+        $check = validator()->validate($input, [
             'username' => 'required',
             'password' => 'required',
         ]);
 
         if (!$check->isValid()) {
-            return render('login', ['check' => $check, 'loginError' => null])->withStatus(422);
+            return render('login', [
+                'check' => $check, 'loginError' => null, 'username' => $input['username'] ?? '',
+            ])->withStatus(422);
         }
 
         $credentials = new PasswordCredentials(
-            param()->get('username'),
-            param()->get('password'),
+            $input['username'],
+            $input['password'],
         );
 
         if (!auth()->authenticate($credentials)) {
             return render('login', [
+                'username' => $input['username'],
                 'check' => $check, 'loginError' => 'Those details did not match an account.',
             ])->withStatus(422);
         }
@@ -160,7 +170,6 @@ one credential-failure message while keeping the password field empty.
 <?php
 use function Naf\Form\csrf;
 use function Naf\Form\error;
-use function Naf\Form\memory;
 use function Naf\View\s;
 use function Naf\route;
 ?>
@@ -172,7 +181,7 @@ use function Naf\route;
 <form action="<?= route('login') ?>" method="post">
 
     <label for="username">Username</label>
-    <input id="username" type="text" name="username" value="<?= s(memory('username') ?? '') ?>">
+    <input id="username" type="text" name="username" value="<?= s($username) ?>">
     <?= error('username', $check) ?>
 
     <label for="password">Password</label>
@@ -185,7 +194,7 @@ use function Naf\route;
 </form>
 ```
 
-`memory()` keeps the username available in the failed request so the visitor can correct it.
+The controller passes the submitted username back to the template when login fails.
 Leave the password field empty after a failed attempt to keep credentials out of the returned
 HTML. The visitor can enter it again or use their password manager.
 

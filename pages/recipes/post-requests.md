@@ -44,24 +44,21 @@ the handler. The same input checks and response rules apply.
 
 ## Reading the body
 
-With the routes registered, choose where the handler reads its input. Use `param()` when you
-intend to accept combined sources: it merges the query string, form body and, when the request
-has `Content-Type: application/json` and an empty parsed body, the decoded JSON body.
+Use `param()->body()` in the submission handler so a query parameter cannot supply a
+missing form field. These accessors require [Framework 0.2.15+](../compatibility.md#upgrading-to-framework-0215).
 
 ```php-inline
 use function Naf\param;
 
-$email = param()->get('email');
-$city  = param()->get('address.city', 'unknown');   // dotted path into nested data
-$all   = param()->all();
+$email = param()->body('email');
+$city  = param()->body('address.city', 'unknown');
+$page  = param()->query('page', '1');
 ```
 
-`get()` returns the supplied default when a key is absent. Check the type of a submitted value
-before using it: a string default does not prevent the caller from sending an array.
-
-Use `request()->getParsedBody()` for form-body-only input. For JSON endpoints that need to
-distinguish malformed JSON from invalid fields, decode `(string) request()->getBody()` explicitly;
-see [Requests and responses](../request-response.md#read-the-request).
+Check each value's type before using it. A string default still allows the caller to
+submit an array. The body accessor accepts parsed fields and JSON. Check the media type
+for a form-only endpoint. For JSON endpoints that distinguish malformed JSON from
+invalid fields, [decode the raw body](../request-response.md#read-the-request).
 
 ## Checking it
 
@@ -73,7 +70,7 @@ includes the surrounding type checks and failure response.
 use function Naf\Form\validator;
 use function Naf\param;
 
-$check = validator()->validate(param()->all(), [
+$check = validator()->validate(param()->body(), [
     'email'   => 'required|email',
     'message' => 'required|min:10',
 ]);

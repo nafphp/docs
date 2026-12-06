@@ -19,7 +19,10 @@ event()->dispatch('product.created', $product);
 
 `listen($event, $listener, $priority = 0)` runs higher priorities first.
 `dispatch()` returns an array of listener results. Use closures or `[ListenerClass::class, 'handle']`;
-NAF constructs class-based listeners through the default container.
+For a class listener, Framework **0.2.15+** first looks for a service registered under
+the listener class. Dispatch uses that service when present, so the same instance can
+handle multiple events. Otherwise the default container constructs the listener and
+resolves its constructor dependencies.
 
 ## A complete custom event flow
 

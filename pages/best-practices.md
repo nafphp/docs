@@ -37,10 +37,11 @@ Putting a file at `app/functions.php` alone does not load it. Reuse `response()`
 
 ## Read data deliberately
 
-`param()` can combine body and query data. Use `request()->getParsedBody()` for form-body-only
-input, or decode the raw JSON body when malformed JSON needs a distinct 400 response. Validate
-both the type and the value before writing to storage. See [Handling a POST
-request](recipes/post-requests.md).
+With Framework 0.2.15+, read URL filters with `param()->query()` and submitted values
+with `param()->body()`. This keeps a query parameter from filling a missing form field.
+Use `get()` or `all()` when both sources are acceptable. Decode raw JSON explicitly when
+malformed input needs a distinct 400 response. Validate types and values before writing
+to storage. See [Handling a POST request](recipes/post-requests.md).
 
 `database()` returns PDO, so queries use prepared statements. Model finders belong to an
 [ORM repository](orm.md), not to PDO. Keep credentials in the environment and configuration in

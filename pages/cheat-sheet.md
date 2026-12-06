@@ -29,10 +29,11 @@ abort(404, 'Product not found.');                   // throws; renders the error
 ```php-inline
 use function Naf\{param, request};
 
-$name  = param()->get('name', '');                  // query, form body or JSON body
-$city  = param()->get('address.city');              // dot path into nested input
-$body  = request()->getParsedBody();                // form fields only
-$query = request()->getQueryParams();
+$page  = param()->query('page', '1');              // URL only, Framework 0.2.15+
+$city  = param()->body('address.city');            // parsed body or JSON, 0.2.15+
+$body  = param()->body();                          // all body fields
+$name  = param()->get('name', '');                 // combined input
+$given = param()->has('name');                     // includes explicit null, 0.2.15+
 $token = request()->getHeaderLine('Authorization');
 ```
 

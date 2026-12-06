@@ -36,7 +36,7 @@ CORE_GUIDES = {
     "Naf\\event": ("Events", "events.md"), "Naf\\guard": ("Guard rules", "guard.md"),
     "Naf\\log": ("Logging", "troubleshooting.md#logging"), "Naf\\route": ("Routing", "routing.md"),
     "Naf\\request": ("Read the request", "request-response.md#read-the-request"),
-    "Naf\\param": ("Combined request parameters", "request-response.md#combined-request-parameters"),
+    "Naf\\param": ("Request parameters", "request-response.md#combined-request-parameters"),
     "Naf\\response": ("Responses", "request-response.md#responses"),
     "Naf\\json": ("Responses", "request-response.md#responses"),
     "Naf\\redirect": ("Redirect and refresh", "request-response.md#redirect-and-refresh"),

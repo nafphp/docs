@@ -142,6 +142,11 @@ This fragment assumes View is installed. Asking for an absent plugin throws; ins
 `app()->hasPlugin('naf/view')` before optional access. Registration does not prove boot has
 finished. Use `isBooted()` on the plugin when that distinction matters.
 
+With Framework **0.2.15+**, `$view->getName()` returns `'naf/view'`. The plugin's
+`satisfiesVersionConstraint()` method also accepts explicit equality and exclusion,
+for example `'== 0.2.3'` or `'!= 0.2.2'`. These are single version comparisons.
+Use Composer for package dependency resolution.
+
 ## Flow { #flow-development-guide }
 
 [Flow](flow.md) adds native browser components to PHP views. It uses the same plugin boot,

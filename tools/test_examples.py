@@ -432,10 +432,13 @@ def test_contact(root, client):
     token = csrf(client.request('/contact'))
     expect(csrf(client.request('/contact')) == token, 'csrf()->token() reuses the session token')
     expect(client.form('/contact', {'name': 'Ada'})[0] == 400, 'Missing CSRF rejected')
+    missing = client.form('/contact?email=url@example.com', {'_csrf': token, 'name': 'Ada',
+                                                          'message': 'Only the URL has an email.'})
+    expect(missing[0] == 422 and 'url@example.com' not in missing[2], 'Contact ignores query fields')
     invalid = client.form('/contact', {'_csrf': token, 'name': '<script>alert(1)</script>',
                                       'email': 'invalid', 'message': 'short'})
     expect(invalid[0] == 422 and 'error-msg' in invalid[2], 'Contact validation errors')
-    expect('&lt;script&gt;' in invalid[2] and '<script>alert(1)' not in invalid[2], 'Escaped form memory')
+    expect('&lt;script&gt;' in invalid[2] and '<script>alert(1)' not in invalid[2], 'Escaped submitted contact name')
     expect(not list((root / 'storage/mail').glob('*.json')), 'Invalid contact sends nothing')
     token = csrf(invalid)
     valid = client.form('/contact', {'_csrf': token, 'name': 'Ada', 'email': 'ada@example.com',
@@ -455,6 +458,8 @@ def test_login(root, client):
     token = csrf(client.request('/login'))
     expect(client.form('/login', {'username': 'demo', 'password': 'local-demo-password'})[0] == 400,
            'Login without CSRF rejected')
+    missing = client.form('/login?username=demo', {'_csrf': token, 'password': 'local-demo-password'})
+    expect(missing[0] == 422 and 'value="demo"' not in missing[2], 'Login ignores query credentials')
     failed = client.form('/login', {'_csrf': token, 'username': 'demo', 'password': 'wrong-password'})
     expect(failed[0] == 422 and 'did not match an account' in failed[2], 'Wrong password rejected')
     expect('value="demo"' in failed[2] and 'wrong-password' not in failed[2], 'Username retained, password omitted')
@@ -1105,6 +1110,8 @@ def main():
             fixture = root / feature
             shutil.copytree(starter, fixture)
             copy_examples('first-app.md', fixture)
+            if feature in ('contact', 'login'):
+                run([*COMPOSER, 'require', 'naf/framework:^0.2.15', '--no-interaction', '--prefer-dist'], fixture)
             if feature == 'contact':
                 copy_examples('recipes/contact-form.md', fixture)
             elif feature == 'login':
@@ -1209,6 +1216,18 @@ def main():
                    and result[1]['Content-Type'] == 'application/json; charset=UTF-8',
                    'Overview route returns the documented JSON')
         print('PASS overview example', flush=True)
+        parameters = fragment('request-response.md', '## Request parameters')
+        (core / 'parameters.php').write_text(
+            "<?php\n" + parameters + "\nreturn [$urlId, $bodyId, $combined, $hasId];\n")
+        with (core / 'app/routes.php').open('a') as routes:
+            routes.write("\nroute()->add('POST', '/orders', fn() => json(require BASE_PATH . '/parameters.php'), 'orders');\n")
+        with server(core) as client:
+            result = client.form('/orders?id=42', {'id': '7'})
+            expect(result[0] == 200 and json.loads(result[2]) == ['42', '7', '7', True],
+                   'Request parameter example separates query and body values')
+            result = client.request('/orders', 'POST', b'{"id":null}', {'Content-Type': 'application/json'})
+            expect(result[0] == 200 and json.loads(result[2]) == [None, None, None, True],
+                   'An explicit JSON null counts as present')
         for scenario, test in (('small-website', test_small_website), ('simple-json-api', test_simple_api)):
             fixture = root / scenario
             fixture.mkdir()

@@ -14,7 +14,7 @@ for services exposed through these helpers.
 
 ## naf/framework
 
-Version **v0.2.14** · [Fundamentals](lifecycle.md)
+Version **v0.2.15** · [Fundamentals](lifecycle.md)
 
 | Signature | Purpose | Namespace to import from | Guide |
 | --- | --- | --- | --- |
@@ -26,7 +26,7 @@ Version **v0.2.14** · [Fundamentals](lifecycle.md)
 | <code>guard(): Naf\Support\Guard</code> | Get the guard instance | `Naf` | [Guard rules](guard.md) |
 | <code>json(mixed $data, int $status = 200, array $headers = []): Psr\Http\Message\ResponseInterface</code> | Create JSON response | `Naf` | [Responses](request-response.md#responses) |
 | <code>log(): Psr\Log\LoggerInterface</code> | Get logger instance | `Naf` | [Logging](troubleshooting.md#logging) |
-| <code>param(): Naf\Support\RequestParameter</code> | Get request parameter handler instance | `Naf` | [Combined request parameters](request-response.md#combined-request-parameters) |
+| <code>param(): Naf\Support\RequestParameter</code> | Get request parameter handler instance | `Naf` | [Request parameters](request-response.md#combined-request-parameters) |
 | <code>plugin(?string $name = null): Naf\Support\Plugin&#124;array</code> | Get a specific plugin, or all when no argument is given | `Naf` | [Plugin metadata](plugins.md#accessing-plugin-metadata) |
 | <code>redirect(string $url, int $status = 302): Psr\Http\Message\ResponseInterface</code> | Create a redirect response | `Naf` | [Redirect and refresh](request-response.md#redirect-and-refresh) |
 | <code>refresh(): Psr\Http\Message\ResponseInterface</code> | Create a refresh response redirecting to the current path | `Naf` | [Redirect and refresh](request-response.md#redirect-and-refresh) |
