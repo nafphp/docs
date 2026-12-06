@@ -62,6 +62,15 @@ receive library fixes by updating their own dependencies; installing a newer sta
 separate operation. See [starter versions and updates](install.md#starter-versions-and-updates)
 and [deployment](deployment.md).
 
+## Upgrading to Auth 0.2.6
+
+[Session-wide impersonation](auth.md#act-as-another-account-for-a-session) is
+optional. Existing providers, state stores, `runAs()` and `SessionImpersonation`
+continue to work unchanged. To enable the new mode, use the session store,
+register an authorization rule and remove the old dispatch wrapper. Review
+write permissions, audit attribution and identity-specific session data before
+enabling it. Existing callback previews end on migration.
+
 ## Upgrading to Framework 0.2.16
 
 Existing parameter reads are unchanged. Opt into [typed query and body values](request-response.md#read-a-typed-value-from-one-source)
