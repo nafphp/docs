@@ -6,8 +6,7 @@ requires:
 
 # Database
 
-`naf/database` provides a configured PDO connection and a migration runner. Query results,
-prepared statements and transactions use PDO directly. The optional [ORM](orm.md) adds
+`naf/database` provides a configured PDO connection and a migration runner. You can use PDO directly or inject a small wrapper for prepared queries. The optional [ORM](orm.md) adds
 entity mapping and repositories.
 
 Configure a connection in `app/config.php` and enable the PDO driver for your database.
@@ -29,6 +28,35 @@ It is typed `?PDO` and returns `null` when database configuration is absent.
 Since `naf/database` 0.2.4, the plugin also registers the configured connection as
 `PDO::class` in the container for constructor injection. Resolving that binding without
 database configuration throws `DatabaseException`; the `database()` helper remains nullable.
+
+## Read rows and run transactions
+
+With Database 0.2.6+, inject `Naf\Database\Core\Connection` into a service or call
+`Naf\Database\db()`. Both resolve the container's PDO binding. Access it through
+`$db->pdo` when you need driver-specific operations. Resolving the wrapper requires a
+connection. Existing callers of `database()` still receive the configured PDO or null.
+
+```php-inline
+use function Naf\Database\db;
+
+$db = db();
+$user = $db->row('SELECT id, name FROM users WHERE id = ?', [42]);
+$users = $db->rows('SELECT name FROM users WHERE active = :active', ['active' => 1]);
+$count = $db->value('SELECT COUNT(*) FROM users');
+
+$changed = $db->transaction(function () use ($db) {
+    return $db->query('UPDATE users SET active = ? WHERE id = ?', [1, 42])->rowCount();
+});
+```
+
+`query()` prepares and executes SQL and returns the PDO statement. Bind values through
+the second argument. Allow-list identifiers such as sort columns separately. `row()` returns
+one associative row or null, and `rows()` returns a list, possibly empty. `value()` reads
+the first column of the first row. Both missing rows and SQL NULL yield null.
+
+`transaction()` commits and returns the callback result. A thrown error rolls back an
+active transaction and propagates. Keep all writes on the same connection. The wrapper
+does not nest transactions or create savepoints. Avoid statements that implicitly commit.
 
 ## PDO defaults { #two-defaults-that-change-how-you-write-queries }
 

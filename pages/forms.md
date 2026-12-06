@@ -211,10 +211,39 @@ a scalar default is converted to a string, and a non-scalar default produces `nu
 For example, `memory('country', 'de')` returns `'de'` for a missing field or `country[]=x`.
 For fields that legitimately contain arrays, read the parsed body or `param()` directly.
 
+## Render stored values
+
+Form 0.2.5 adds helpers that work without looking at submitted values. `hidden()`
+escapes both attributes. `checked()` takes a boolean and `selected()` compares the
+string representations exactly, so ID 3 matches `'3'` but not `'03'`. Both attribute
+helpers include a leading space when active. Output these HTML fragments directly.
+
+```html+php
+<?php
+use function Naf\Form\checked;
+use function Naf\Form\csrf_field;
+use function Naf\Form\hidden;
+use function Naf\Form\selected;
+?>
+<form method="post">
+    <?= csrf_field() ?>
+    <?= hidden('id', $user['id']) ?>
+    <input type="checkbox" name="active"<?= checked((bool) $user['active']) ?>>
+    <select name="language">
+        <option value="en"<?= selected($language, 'en') ?>>English</option>
+        <option value="de"<?= selected($language, 'de') ?>>Deutsch</option>
+    </select>
+    <button>Save</button>
+</form>
+```
+
+Treat hidden values as user input and check permissions when processing the form.
+
 ## CSRF protection
 
 The plugin rejects state-changing browser requests that do not carry the session's token.
-Render the token in every form:
+Use `csrf_field()` in each local state-changing form with Form 0.2.5+. It reads the current
+session token each time. The equivalent explicit markup also works with Form 0.2.3+:
 
 ```html+php
 <?php

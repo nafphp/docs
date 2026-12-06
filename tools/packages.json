@@ -752,6 +752,7 @@
   "Naf\\Database\\Commands\\MigrateCommand",
   "Naf\\Database\\Commands\\MigrationCreateCommand",
   "Naf\\Database\\Core\\AbstractMigration",
+  "Naf\\Database\\Core\\Connection",
   "Naf\\Database\\Core\\Database",
   "Naf\\Database\\Core\\MigrationInterface",
   "Naf\\Database\\Core\\MigrationRunner",
@@ -762,6 +763,7 @@
   "Naf\\Exceptions\\ContainerException",
   "Naf\\Exceptions\\DispatcherException",
   "Naf\\Exceptions\\HttpException",
+  "Naf\\Exceptions\\InvalidParameterException",
   "Naf\\Exceptions\\MethodNotAllowedException",
   "Naf\\Exceptions\\RouteNotFoundException",
   "Naf\\Exceptions\\ServiceNotFoundException",
@@ -2172,14 +2174,29 @@
    "signature": "database(): ?PDO",
    "summary": ""
   },
+  "Naf\\Database\\db": {
+   "namespace": "Naf\\Database",
+   "signature": "db(): Naf\\Database\\Core\\Connection",
+   "summary": ""
+  },
   "Naf\\Flow\\page": {
    "namespace": "Naf\\Flow",
    "signature": "page(string $template, array $vars = [], ?string $fragment = null): Psr\\Http\\Message\\ResponseInterface",
    "summary": "The host chooses both templates; clients never supply a template path"
   },
+  "Naf\\Form\\checked": {
+   "namespace": "Naf\\Form",
+   "signature": "checked(bool $on): string",
+   "summary": ""
+  },
   "Naf\\Form\\csrf": {
    "namespace": "Naf\\Form",
    "signature": "csrf(): Naf\\Form\\Support\\Csrf",
+   "summary": ""
+  },
+  "Naf\\Form\\csrf_field": {
+   "namespace": "Naf\\Form",
+   "signature": "csrf_field(): string",
    "summary": ""
   },
   "Naf\\Form\\error": {
@@ -2195,6 +2212,11 @@
   "Naf\\Form\\has_error": {
    "namespace": "Naf\\Form",
    "signature": "has_error($field, Naf\\Form\\Core\\Validator $validator): bool",
+   "summary": ""
+  },
+  "Naf\\Form\\hidden": {
+   "namespace": "Naf\\Form",
+   "signature": "hidden(string $key, string|int|float|bool|null $value): string",
    "summary": ""
   },
   "Naf\\Form\\is_post": {
@@ -2215,6 +2237,11 @@
   "Naf\\Form\\memory_selected": {
    "namespace": "Naf\\Form",
    "signature": "memory_selected(string $key, mixed $expectedValue): string",
+   "summary": ""
+  },
+  "Naf\\Form\\selected": {
+   "namespace": "Naf\\Form",
+   "signature": "selected(string|int|float|bool|null $value, string|int|float|bool|null $expected): string",
    "summary": ""
   },
   "Naf\\Form\\validator": {
@@ -2344,7 +2371,7 @@
   },
   "Naf\\View\\s": {
    "namespace": "Naf\\View",
-   "signature": "s(array|string|null $value): array|string|null",
+   "signature": "s(array|string|int|float|bool|null $value): array|string|null",
    "summary": "Escape HTML text and quoted attributes; arrays are flat, null becomes an empty string"
   },
   "Naf\\View\\view": {
@@ -2461,15 +2488,20 @@
   "Naf\\CMS\\user": "cms",
   "Naf\\Client\\client": "client",
   "Naf\\Database\\database": "database",
+  "Naf\\Database\\db": "database",
   "Naf\\Flow\\page": "flow",
+  "Naf\\Form\\checked": "form",
   "Naf\\Form\\csrf": "form",
+  "Naf\\Form\\csrf_field": "form",
   "Naf\\Form\\error": "form",
   "Naf\\Form\\error_class": "form",
   "Naf\\Form\\has_error": "form",
+  "Naf\\Form\\hidden": "form",
   "Naf\\Form\\is_post": "form",
   "Naf\\Form\\memory": "form",
   "Naf\\Form\\memory_checked": "form",
   "Naf\\Form\\memory_selected": "form",
+  "Naf\\Form\\selected": "form",
   "Naf\\Form\\validator": "form",
   "Naf\\I18n\\lang": "i18n",
   "Naf\\I18n\\t": "i18n",
@@ -2591,7 +2623,7 @@
     "naf/framework"
    ],
    "suggests": [],
-   "version": "v0.2.4"
+   "version": "v0.2.5"
   },
   "client": {
    "description": "NAF Client Plugin to make simple http requests.",
@@ -2633,7 +2665,7 @@
     "naf/framework"
    ],
    "suggests": [],
-   "version": "v0.2.5"
+   "version": "v0.2.6"
   },
   "flow": {
    "description": "Reactive JavaScript components and HTML updates for NAF, automatically integrated with naf/view.",
@@ -2655,7 +2687,7 @@
     "naf/session"
    ],
    "suggests": [],
-   "version": "v0.2.4"
+   "version": "v0.2.5"
   },
   "framework": {
    "description": "NAF - the ultra-light, functional PHP framework for fast microservices and APIs.",
@@ -2663,7 +2695,7 @@
    "php": ">=8.3",
    "requires": [],
    "suggests": [],
-   "version": "v0.2.15"
+   "version": "v0.2.16"
   },
   "i18n": {
    "description": "NAF Internationalization Plugin",
@@ -2828,7 +2860,7 @@
     "naf/framework"
    ],
    "suggests": [],
-   "version": "v0.2.4"
+   "version": "v0.2.5"
   },
   "websocket": {
    "description": "A WebSocket server for NAF hosts, in plain PHP: it carries that something changed, never what.",

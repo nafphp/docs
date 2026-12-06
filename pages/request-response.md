@@ -91,6 +91,33 @@ appends and renumbers numeric keys. The separate sources preserve their original
 See [Handling a POST request](recipes/post-requests.md) for validation and
 [upgrading to Framework 0.2.15](compatibility.md#upgrading-to-framework-0215) for installation.
 
+### Read a typed value from one source
+
+Framework 0.2.16 adds six optional methods. They follow the same literal-key and dotted-path
+rules as `query()` and `body()`. Raw and combined reads keep their previous behavior.
+
+```php-inline
+use function Naf\param;
+
+$search = param()->queryString('q');
+$page = param()->queryInt('page', 1);
+$archived = param()->queryBool('archived');
+$name = param()->bodyString('profile.name');
+$id = param()->bodyInt('id');
+$active = param()->bodyBool('active', true);
+```
+
+| Type | Accepted input | Default when omitted |
+| --- | --- | --- |
+| String | A string, including an empty string | `''` |
+| Int | An integer or signed decimal digits in PHP's integer range, including leading zeros | `0` |
+| Bool | A boolean, integer 1 or 0, or the strings `1/0`, `true/false`, `yes/no`, `on/off` (case insensitive) | `false` |
+
+The second argument overrides the default for a missing key. An explicit null, an array
+or a malformed value raises `Naf\Exceptions\InvalidParameterException` with HTTP status
+400. The message omits submitted data. Validate required fields, ranges and permissions
+in the application.
+
 ## Uploaded files
 
 ```php-inline
