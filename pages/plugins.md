@@ -16,6 +16,39 @@ helps select existing plugins before writing a new one.
 Packages of another type, including the old `nixphp-plugin`, are not discovered as NAF plugins.
 Required dependencies belong in Composer `require`; `app/plugins.php` only influences order.
 
+### Prepare plugin declarations with Composer { #prepare-declarations }
+
+Framework 0.2.17 can resolve paths and boot hints for installed distributions once during
+installation. Starter 0.2.6 already includes the hook. In an existing application, require
+`naf/framework:^0.2.17` and add this handler to the root `composer.json`. Keep any other
+handlers for the event. Composer only runs scripts declared by the root project.
+
+```json
+{
+  "scripts": {
+    "post-autoload-dump": "@php -r \"require 'vendor/autoload.php'; Naf\\Support\\PluginDeclarations::generate();\""
+  }
+}
+```
+
+Run `composer dump-autoload` once. Normal installs and updates run the same hook, including
+`--no-dev`. A fresh PHP process reads the newly installed packages through the project's
+autoloader. Adjust its path if you use a custom vendor directory. If a build skips scripts or
+autoload generation, run the dump with scripts enabled before deploying.
+
+Composer atomically replaces `vendor/composer/naf-plugins-v1.php`. Ship it alongside the
+matching packages. To verify the build, check that the file lists the expected distribution
+packages. It holds package references, relative resource paths and boot hints for
+fixed distributions. A missing file or a different package reference falls back to discovery.
+Rebuild after changing a fixed package's layout or boot hints, even at the same version.
+Restart long-running workers after deployment and reload PHP if opcode timestamps are disabled.
+
+Path repositories, linked packages and source checkouts keep live discovery. For a directory
+mounted over an installed distribution, set `NAF_LIVE_PLUGINS=vendor/one,vendor/two` in the
+application's active environment file or in the environment visible to PHP. Use `*` for all packages.
+The host order and dependency graph are evaluated on each boot. Configuration, routes and
+plugin code still execute normally. Runtime discovery needs no writes or cache service.
+
 ## Plugin layout { #plugin-structure }
 
 Use one conventional layout per package:

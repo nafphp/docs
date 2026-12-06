@@ -151,7 +151,7 @@ $rbac->allows(7, 'board.settings', Scope::of('project', 5));
 ```
 
 Three spellings reach a place — everywhere, every instance of its kind, and that instance —
-and `Scope::covers()` is the only thing that decides which.
+and the same coverage rules apply to individual and batched checks.
 
 The variables above are IDs of existing stored roles. Resolve those roles in the application
 before assigning them; a role definition object is not a stored role ID.
@@ -172,6 +172,36 @@ new RoleDefinition('maintainer', 'Maintainer', permissions: ['board.settings'], 
 Editing a role is deliberately **not** scoped. A role is one object held in many places, so
 changing what it carries reaches all of them — that is authority over the installation, not
 over a board, and the policy asks for it accordingly.
+
+### Check several scopes in one request
+
+With RBAC 0.1.5 or later, a project list can load permissions for several projects in one
+query. Here `$userId` identifies the signed-in account. Include `Scope::everywhere()` when
+the same page also checks installation-wide permissions.
+
+```php-inline
+use Naf\Rbac\Scope;
+use function Naf\Rbac\rbac;
+
+$places = [Scope::of('project', 7), Scope::of('project', 9)];
+$access = rbac();
+$access->preloadPermissions($userId, Scope::everywhere(), ...$places);
+
+foreach ($places as $place) {
+    if ($access->allows($userId, 'board.settings', $place)) {
+        // Show settings for this project.
+    }
+}
+```
+
+Each query handles up to 200 distinct scopes whose permissions have yet to be loaded.
+The result stays available for the request, including scopes with no grants. The same scope
+rules and expansion of `rbac.all` apply. Existing callers can keep using `allows()` and
+`permissionsOf()` directly.
+
+Check access again when handling the action. If grants change during a request, call
+`$access->forget($userId)` before the next check. Use `$access->forget()` for changes
+affecting multiple people. Do not share the answers between requests.
 
 ## Register a scope source { #adding-a-kind-of-place }
 

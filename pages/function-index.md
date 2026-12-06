@@ -14,7 +14,7 @@ for services exposed through these helpers.
 
 ## naf/framework
 
-Version **v0.2.16** · [Fundamentals](lifecycle.md)
+Version **v0.2.17** · [Fundamentals](lifecycle.md)
 
 | Signature | Purpose | Namespace to import from | Guide |
 | --- | --- | --- | --- |
@@ -196,7 +196,7 @@ Version **v0.2.5** · [Queues and workers](queues.md)
 
 ## naf/rbac
 
-Version **v0.1.4** · [Roles and permissions](rbac.md)
+Version **v0.1.5** · [Roles and permissions](rbac.md)
 
 | Signature | Purpose | Namespace to import from | Guide |
 | --- | --- | --- | --- |

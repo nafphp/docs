@@ -15,7 +15,7 @@ The Composer vendor is **`naf`**; `nafphp` is the GitHub organisation.
 - PHP's JSON extension. Forms also use `mbstring`; database access needs PDO and its driver.
 - A writable project directory. Sessions and logs need writable storage at runtime.
 
-Starter **0.2.5+** includes Framework 0.2.12 and does not require PDO. Database-backed
+Starter **0.2.5** and later run without PDO. Database-backed
 features still need PDO and their database driver.
 
 ??? note "Older starter installations"
@@ -153,15 +153,20 @@ directory; it includes its own bootstrap, routes and Composer file.
 These notes are for checking an existing project or choosing dependency updates. A fresh
 starter installation can proceed directly to [Your first application](first-app.md).
 
-Starter **0.2.5** requires and locks framework **0.2.12**, form **0.2.4**, session **0.2.3**
-and view **0.2.3** (with Nyholm PSR-7 1.8.2). Its minimum constraints retain the framework,
-form and view fixes even with the lowest dependency resolution. Fresh `create-project`
-installations work with their committed lock file; no follow-up update is needed.
+Starter **0.2.6** requires Framework **0.2.17**. Its lock includes Framework **0.2.17**,
+Form **0.2.5**, Session **0.2.4**, View **0.2.5** and Nyholm PSR-7 **1.8.3**.
+A fresh installation [prepares plugin declarations](plugins.md#prepare-declarations)
+automatically. No follow-up dependency update is needed.
 
 The starter no longer requires PDO. Framework supplies HEAD fallback, automatic OPTIONS,
 405 responses with Allow and the optional `handle()` request API; `app()->run()` remains
 unchanged. Form checks every unsafe method and provides `csrf()->token()`; framework guards
 work under CLI and header listeners compose. The [package overview](packages.md) lists releases.
+
+??? info "Versions included in starter 0.2.5"
+
+    Starter **0.2.5** locks Framework 0.2.12, Form 0.2.4, Session 0.2.3 and View 0.2.3.
+    It uses runtime plugin discovery.
 
 ??? info "Versions included in starter 0.2.4"
 
@@ -181,8 +186,11 @@ work under CLI and header listeners compose. The [package overview](packages.md)
 For an application created from an older starter, update the required minimum versions:
 
 ```bash
-composer require 'naf/framework:^0.2.12' 'naf/form:^0.2.4' 'naf/view:^0.2.3' --with-all-dependencies
+composer require 'naf/framework:^0.2.17' 'naf/form:^0.2.4' 'naf/view:^0.2.3' --with-all-dependencies
 ```
+
+To enable the same preparation in an older project, add the [root Composer script](plugins.md#prepare-declarations)
+and run `composer dump-autoload`. Updating libraries leaves your application scripts unchanged.
 
 To move a new or existing project to the current compatible releases, run `composer update`
 and test your application before deploying it. Commit `composer.lock`; deployments should use `composer install` to reproduce

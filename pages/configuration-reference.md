@@ -14,7 +14,7 @@ packages' `config.php` files and `config()` calls; see each guide for the effect
 
 ## naf/framework
 
-Version **v0.2.16** · [Fundamentals](lifecycle.md)
+Version **v0.2.17** · [Fundamentals](lifecycle.md)
 
 | Key | Default | Defined in |
 | --- | --- | --- |
@@ -309,7 +309,7 @@ Version **v0.2.5** · [Queues and workers](queues.md)
 
 ## naf/rbac
 
-Version **v0.1.4** · [Roles and permissions](rbac.md)
+Version **v0.1.5** · [Roles and permissions](rbac.md)
 
 | Key | Default | Defined in |
 | --- | --- | --- |
