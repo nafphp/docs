@@ -456,6 +456,59 @@ To keep a device signed in after its session expires, follow the
 [optional remembered login steps](recipes/login-form.md#keep-a-browser-signed-in).
 Both remembered sign-ins and account previews require `naf/auth` 0.2.5 or later.
 
+## Act as another account for a session
+
+With `naf/auth` 0.2.6 and `naf/session`, an administrator can act as another
+account across requests while keeping the original login. This is opt-in and
+uses the default `SessionStateStore`. Configure the rule in your bootstrap,
+before reading the login. Check the supplied accounts directly. For example,
+if your identities return string role names:
+
+```php
+use Naf\Auth\Identity\IdentityInterface;
+
+use function Naf\Auth\auth;
+
+auth()->allowImpersonation(static function (IdentityInterface $owner, IdentityInterface $target): bool {
+    foreach ($owner->getRoles() as $role) {
+        if ($role === 'admin') {
+            return true;
+        }
+    }
+
+    return false;
+});
+```
+
+Use separate CSRF-protected POST actions. In the start action, validate the
+requested identifier and call `auth()->impersonate($identifier)` (integer or
+string). In the return action, call `auth()->stopImpersonating()`. Redirect
+after each action so forms receive fresh CSRF tokens. Make the return action
+available to the target even if it has no administrative rights.
+
+* `user()`, `id()`, grants and policies use the target immediately, including
+  during error rendering. Ordinary writes are real. Keep password and other
+  verification requirements in place. Never use the owner's privileges as a fallback.
+* `authenticatedUser()` remains the original login. Use it for session validity
+  and attribution. Record both IDs on writes and log the start and end. The
+  plugin does not create an audit log. Show a persistent banner and a return
+  action. All tabs in this session share the switch.
+* Restoration reloads both accounts from the original provider and checks the
+  rule again. When an account implements `RememberableIdentity`, its security
+  version must still match. A revoked switch clears the switch and rejects the
+  request. Let the exception interrupt dispatch. A still-valid owner can
+  continue on the next request. In a worker that reuses Auth, call `reset()`
+  between requests after binding the correct browser session.
+* Switching clears the standard `_csrf` token. Login-bound session keys stay
+  intact. Invalidate any custom per-user caches or tokens in the host when
+  switching. Self-switches, nesting and issuing remembered credentials for
+  the target are rejected. Logout clears both identities. Continue to call
+  `RememberLogin::forget()` when signing out a remembered browser.
+
+Existing applications can keep the callback APIs below. To migrate, remove the
+dispatch wrapper when enabling the session rule. An open callback preview is
+rejected on first access so it cannot silently gain write access.
+
 ## Preview another account
 
 `auth()->runAs($identifier, $authorize, $work)` loads a target
@@ -637,7 +690,10 @@ The following tables summarize the manager methods and public contracts.
 | `logout()` / `reset()` | End the login / forget the loaded model without logging out. |
 | `check()` / `user()` / `id()` / `providerName()` | Is anybody signed in, and who. |
 | `authenticatedUser()` | Original signed-in identity, or null for a guest. |
-| `isImpersonating()` | Whether an account preview is in effect. |
+| `allowImpersonation(callable $authorize)` | Enable session switching and check the owner and target on start and restoration. |
+| `impersonate(string\|int $identifier)` | Start acting as another account from the same provider. |
+| `stopImpersonating()` | End a session switch and return to the original login. |
+| `isImpersonating()` | Whether a session switch or scoped callback is active. |
 | `runAs(string $identifier, callable $authorize, callable $work)` | Run the callback with the authorized target and return its result. |
 | `can(...$permissions)` / `canAny(...$permissions)` | All of them / at least one. `bool` |
 | `hasRole(...$roles)` / `hasAnyRole(...$roles)` | All of them / at least one. `bool` |
