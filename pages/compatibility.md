@@ -62,6 +62,14 @@ receive library fixes by updating their own dependencies; installing a newer sta
 separate operation. See [starter versions and updates](install.md#starter-versions-and-updates)
 and [deployment](deployment.md).
 
+## Upgrading to Framework 0.2.18
+
+The default container now resolves unregistered concrete dependencies without an
+intermediate exception. Existing applications need no bootstrap changes. Required
+dependencies that cannot be resolved still raise an error. Service lifetimes stay
+the same. See [instance lifetime](dependency-injection.md#instance-lifetime) to share
+selected services safely.
+
 ## Upgrading to Framework 0.2.17 and RBAC 0.1.5
 
 Both features are optional in existing applications. No schema migration is needed.
