@@ -980,6 +980,7 @@
   "Naf\\Support\\Guard",
   "Naf\\Support\\Plugin",
   "Naf\\Support\\PluginBootOrder",
+  "Naf\\Support\\PluginDeclarations",
   "Naf\\Support\\RequestParameter",
   "Naf\\Support\\Stopwatch",
   "Naf\\View\\Core\\Asset",
@@ -2696,7 +2697,7 @@
    "php": ">=8.3",
    "requires": [],
    "suggests": [],
-   "version": "v0.2.16"
+   "version": "v0.2.17"
   },
   "i18n": {
    "description": "NAF Internationalization Plugin",
@@ -2816,7 +2817,7 @@
     "naf/framework"
    ],
    "suggests": [],
-   "version": "v0.1.4"
+   "version": "v0.1.5"
   },
   "schedule": {
    "description": "NAF Schedule Plugin for recurring Tasks.",

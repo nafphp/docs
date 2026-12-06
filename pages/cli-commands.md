@@ -121,7 +121,7 @@ Version **v0.2.5** · [Queues and workers](queues.md)
 
 ## naf/rbac
 
-Version **v0.1.4** · [Roles and permissions](rbac.md)
+Version **v0.1.5** · [Roles and permissions](rbac.md)
 
 | Command | Purpose | Arguments | Options |
 | --- | --- | --- | --- |

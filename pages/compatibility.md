@@ -62,6 +62,17 @@ receive library fixes by updating their own dependencies; installing a newer sta
 separate operation. See [starter versions and updates](install.md#starter-versions-and-updates)
 and [deployment](deployment.md).
 
+## Upgrading to Framework 0.2.17 and RBAC 0.1.5
+
+Both features are optional in existing applications. No schema migration is needed.
+
+- To prepare plugin paths during installation, add the [Composer hook](plugins.md#prepare-declarations)
+  and run `composer dump-autoload`. Starter 0.2.6 includes this step. Keep direct development
+  mounts live with `NAF_LIVE_PLUGINS`.
+- To reduce database round trips when checking permissions across several projects, call
+  [`preloadPermissions()`](rbac.md#check-several-scopes-in-one-request) before the existing
+  checks. Invalidate request-local entries after changing grants.
+
 ## Upgrading to Auth 0.2.6
 
 [Session-wide impersonation](auth.md#act-as-another-account-for-a-session) is
