@@ -2587,7 +2587,7 @@
     "naf/auth"
    ],
    "suggests": [],
-   "version": "v0.1.0"
+   "version": "v0.1.1"
   },
   "board": {
    "description": "Project-isolated Kanban boards for NAF, with an extension platform.",

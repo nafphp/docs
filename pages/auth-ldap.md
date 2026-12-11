@@ -42,7 +42,7 @@ Install PHP's `ext-ldap` and provide a readable trusted CA file. `NativeDirector
 these constructor settings before opening a connection:
 
 - LDAPS, or StartTLS made mandatory, with a CA file that exists.
-- Non-anonymous search credentials and a base DN.
+- A base DN and a pair of search credential settings.
 - An immutable subject attribute — `entryUUID` by default.
 - An allowed-account filter, parenthesised.
 - A timeout between 1 and 30 seconds.
@@ -64,6 +64,25 @@ For Active Directory, set the account attribute, the stable subject representati
 disabled-account filter to match your directory before enabling it. The shipped adapter
 targets textual subjects such as OpenLDAP's `entryUUID`.
 
+### Search without a service account
+
+With `naf/auth-ldap` 0.1.1 or later, `NativeDirectory` can bind anonymously over LDAPS or
+StartTLS to find a user's entry and check it again when restoring a session. The directory
+must allow anonymous searches under `baseDn` using the configured username and subject
+attributes and `allowedFilter`. The search must be able to read the stable subject attribute.
+
+In the `ldap` section of `app/config.php` used by the provider registration below, explicitly
+set both `ldap:bind_dn` and `ldap:bind_password` to empty strings.
+
+```php-inline
+'bind_dn' => '',
+'bind_password' => '',
+```
+
+For service-account searches, set both values. `NativeDirectory` rejects a configuration
+with only one value set. A user can sign in only when the directory accepts a bind with
+their entry's DN and submitted password and the subject maps to a local account.
+
 ## Register the provider
 
 This reference fragment belongs in root `bootstrap.php`, before `app()->run()`. It assumes:
@@ -73,8 +92,8 @@ This reference fragment belongs in root `bootstrap.php`, before `app()->run()`. 
 - `ldap:url`, `ldap:base_dn`, `ldap:bind_dn`, `ldap:bind_password`, `ldap:ca_file` and
   `ldap:allowed_filter` are application configuration strings.
 
-Keep the service password in a protected environment value. These application configuration
-keys are read by this fragment; the plugin does not discover or register a provider from them.
+For service-account searches, keep the service password in a protected environment value.
+This fragment reads the application configuration and registers the provider.
 
 ```php-inline
 use Naf\Auth\Ldap\LdapProvider;
@@ -105,7 +124,9 @@ Pass `'directory'` as the provider name when calling `auth()->authenticate()` wi
 Before deployment, test a linked active account, an unlinked account, an incorrect password,
 a disabled directory subject, a disabled local account and a directory outage against your
 actual trusted TLS directory. Verify that restoration after disabling a subject fails on the
-next request. Do not log submitted passwords.
+next request. With anonymous search enabled, also check that the user can sign in with the
+correct password and restore a valid session. Verify that an empty password fails.
+Do not log submitted passwords.
 
-The package's fake-directory tests verify provider contracts and configuration rejection.
+The automated tests use fake LDAP responses to verify lookups, user binds and configuration checks.
 They do not verify your network, certificate trust, directory schema or account mappings.
