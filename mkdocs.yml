@@ -24,8 +24,8 @@ theme:
       accent: custom
       toggle: { icon: material/weather-sunny, name: Switch to light mode }
   font:
-    text: IBM Plex Sans
-    code: IBM Plex Mono
+    text: Instrument Sans
+    code: Inconsolata
   features:
     - navigation.sections
     - navigation.path
