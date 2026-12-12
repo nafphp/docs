@@ -65,16 +65,17 @@
 
 /* --- Prose: never below Material's own .8rem body size --- */
 .md-typeset { font-size: .8rem; line-height: 1.7; }
-.md-typeset h1 { font-weight: 600; letter-spacing: -.02em;
+.md-typeset h1 { font-weight: 700; letter-spacing: -.03em; line-height: 1.2;
   color: var(--md-default-fg-color); margin: 0 0 1.2rem; }
-.md-typeset h2 { font-weight: 600; letter-spacing: -.01em;
+.md-typeset h2 { font-weight: 600; letter-spacing: -.02em; line-height: 1.3;
   margin: 2.4rem 0 .8rem; padding-bottom: .4rem;
   border-bottom: 1px solid var(--naf-hairline); }
 .md-typeset h3 { font-weight: 600; margin: 1.8rem 0 .5rem; }
 
 /* --- Code --- */
-.md-typeset code { border-radius: 3px; padding: .1em .34em; }
-.md-typeset pre > code { border: 0; }
+.md-typeset code { font-size: .9em; border-radius: 3px; padding: .08em .26em; }
+.md-typeset pre { line-height: 1.35; }
+.md-typeset pre > code { font-size: .875em; padding: .65em .9em; }
 .md-typeset .highlight > pre { border: 1px solid var(--naf-hairline); border-radius: 3px; }
 
 /* --- Tables: hairlines, no shadow --- */
