@@ -297,16 +297,19 @@ Version **v0.2.6** · [OAuth authorization server](oauth-server.md)
 
 ## naf/queue
 
-Version **v0.2.6** · [Queues and workers](queues.md)
+Version **v0.2.8** · [Queues and workers](queues.md)
 
 | Key | Default | Defined in |
 | --- | --- | --- |
 | `queue:deadletterPath` | computed in code | code |
+| `queue:deadletters` | — | code |
 | `queue:heartbeat_file` | — | code |
 | `queue:max_attempts` | `3` | code |
 | `queue:path` | computed in code | code |
+| `queue:probe_on_reserve` | `true` | code |
 | `queue:retry_delay` | `5` | code |
 | `queue:retry_max_delay` | `0` | code |
+| `queue:services` | `[]` | code |
 
 ## naf/rbac
 
