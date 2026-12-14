@@ -27,7 +27,7 @@ Published packages, their required dependencies and optional integrations. Gener
 | **`naf/oauth-client`**<br><span style="font-weight:400">Sign in with external OAuth2 and OpenID Connect providers, keeping your own user model.</span> | `v0.2.4` | `naf/auth`, `naf/framework`, `naf/session` | `naf/cli`, `naf/client`, `naf/database`, `naf/view` | `>=8.3` |
 | **`naf/oauth-server`**<br><span style="font-weight:400">Run your application as an OAuth2 authorization server and protect its APIs.</span> | `v0.2.6` | `naf/auth`, `naf/form`, `naf/framework`, `naf/session` | `naf/cli`, `naf/database`, `naf/view` | `>=8.3` |
 | **`naf/orm`**<br><span style="font-weight:400">NAF ORM Plugin.</span> | `v0.2.3` | `naf/database`, `naf/framework` | — | `>=8.3` |
-| **`naf/queue`**<br><span style="font-weight:400">NAF Queue Plugin for asynchronous jobs.</span> | `v0.2.5` | `naf/cli`, `naf/framework` | — | `>=8.3` |
+| **`naf/queue`**<br><span style="font-weight:400">NAF Queue Plugin for asynchronous jobs.</span> | `v0.2.6` | `naf/cli`, `naf/framework` | — | `>=8.3` |
 | **`naf/rate-limit`**<br><span style="font-weight:400">Atomic PDO fixed-window rate limits for NAF hosts.</span> | `v0.1.0` | `naf/framework` | — | `>=8.3` |
 | **`naf/rbac`**<br><span style="font-weight:400">Roles, permissions and the rules for handing them out, for NAF hosts.</span> | `v0.1.5` | `naf/auth`, `naf/database`, `naf/framework` | — | `>=8.3` |
 | **`naf/schedule`**<br><span style="font-weight:400">NAF Schedule Plugin for recurring Tasks.</span> | `v0.2.4` | `naf/framework`, `naf/queue` | — | `>=8.3` |

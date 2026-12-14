@@ -188,7 +188,7 @@ Version **v0.2.3** · [ORM and repositories](orm.md)
 
 ## naf/queue
 
-Version **v0.2.5** · [Queues and workers](queues.md)
+Version **v0.2.6** · [Queues and workers](queues.md)
 
 | Signature | Purpose | Namespace to import from | Guide |
 | --- | --- | --- | --- |
