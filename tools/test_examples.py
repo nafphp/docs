@@ -542,6 +542,45 @@ def test_api(root):
         expect('no such table: articles' in (root / 'logs/app.log').read_text(), 'Persistent API logs the actual database failure')
 
 
+def test_pdo_retry(root):
+    # Run the published SQL and CLI examples against two persistent failed jobs.
+    binding = root / 'app/custom-queue.php'
+    previous_binding = binding.read_text()
+    marker = '### Inspect and retry a failed database job'
+    failed_jobs, history = fragment('queues.md', marker, 'sql').strip().split('\n\n')
+    retry_command = shlex.split(fragment('queues.md', marker, 'sh'))
+    try:
+        binding.write_text(r'''<?php
+$pdo = new \PDO('sqlite:' . BASE_PATH . '/storage/retry.sqlite');
+$driver = new \Naf\Queue\Drivers\PDODriver($pdo);
+\Naf\app()->container()->set(\Naf\Queue\Core\Queue::class, new \Naf\Queue\Core\Queue($driver));
+''')
+        (root / 'bin/seed-failures.php').write_text(r'''<?php
+require dirname(__DIR__) . '/bootstrap.php';
+$pdo = new \PDO('sqlite:' . BASE_PATH . '/storage/retry.sqlite');
+$driver = new \Naf\Queue\Drivers\PDODriver($pdo);
+$driver->install();
+$pdo->exec("INSERT INTO sqlite_sequence(name, seq) VALUES('naf_queue_jobs', 41)");
+foreach ([42, 43] as $id) {
+    $driver->deadletter(\App\Jobs\RecordSignup::class, ['user_id' => $id], new \RuntimeException('private'));
+}
+''')
+        run([*PHP, 'bin/seed-failures.php'], root)
+        with sqlite3.connect(root / 'storage/retry.sqlite') as db:
+            expect([row[0] for row in db.execute(failed_jobs)] == [42, 43], 'List both failed PDO jobs')
+            run([*PHP, *retry_command], root)
+            expect([row[0] for row in db.execute(failed_jobs)] == [43], 'Retry only the selected database ID')
+            expect('Recorded signup for user 42' in run([*PHP, 'vendor/bin/naf', 'queue:consume', '--once'], root),
+                   'The worker executes the selected job')
+            events = db.execute(history).fetchall()
+            expect([row[3] for row in events] == ['failed', 'requeued'] and 'private' not in events[0][4],
+                   'Original history survives retry without raw exception text')
+            expect(db.execute('SELECT outcome FROM naf_queue_job_attempts WHERE job_id=?',
+                              (events[-1][5],)).fetchone() == ('recovered',), 'Follow the retry to its acknowledgement')
+    finally:
+        binding.write_text(previous_binding)
+
+
 def test_integrations(root):
     for page in ('first-app.md', 'testing.md', 'http-client.md', 'file-downloads.md',
                  'queues.md', 'scheduling.md', 'mcp.md', 'console.md'):
@@ -600,7 +639,7 @@ def test_integrations(root):
     for attempt in range(3):
         failed = subprocess.run([*PHP, 'vendor/bin/naf', 'queue:consume', '--once', '--verbose'],
                                 cwd=root, capture_output=True, text=True)
-        expect(failed.returncode != 0 and 'positive user_id' in failed.stdout + failed.stderr,
+        expect(failed.returncode != 0 and f'failed on attempt {attempt + 1} (InvalidArgumentException)' in failed.stdout,
                f'Invalid job payload fails worker attempt {attempt + 1}')
     deadletters = list((root / 'storage/queue/deadletter').rglob('*.job'))
     expect(len(deadletters) == 1, 'Failed job is retained in the documented deadletter directory')
@@ -609,7 +648,7 @@ def test_integrations(root):
     for attempt in range(3):
         retried = subprocess.run([*PHP, 'vendor/bin/naf', 'queue:consume', '--once', '--verbose'],
                                  cwd=root, capture_output=True, text=True)
-        expect(retried.returncode != 0 and 'positive user_id' in retried.stdout + retried.stderr,
+        expect(retried.returncode != 0 and f'failed on attempt {attempt + 1} (InvalidArgumentException)' in retried.stdout,
                f'Retried job reaches worker attempt {attempt + 1}')
     run([*PHP, 'vendor/bin/naf', 'schedule:ticker', '--once'], root)
     expect((root / 'storage/schedule-state.json').is_file(), 'Scheduler writes application-specific state')
@@ -634,7 +673,7 @@ def test_integrations(root):
     for attempt in range(3):
         failed = subprocess.run([*PHP, 'vendor/bin/naf', 'queue:consume', '--once', '--verbose'],
                                 cwd=root, capture_output=True, text=True)
-        expect(failed.returncode != 0 and 'positive user_id' in failed.stdout + failed.stderr,
+        expect(failed.returncode != 0 and f'failed on attempt {attempt + 1} (InvalidArgumentException)' in failed.stdout,
                f'Custom queue fails worker attempt {attempt + 1}')
     failures = list((root / 'storage/jobs/failed').rglob('*.job'))
     expect(len(failures) == 1, 'Custom FileDriver retains exhausted failures in its configured directory')
@@ -651,6 +690,8 @@ def test_integrations(root):
     run([*PHP, 'vendor/bin/naf', 'schedule:ticker', '--once'], root)
     expect('Scheduled catalog check executed.' in run([*PHP, 'vendor/bin/naf', 'queue:consume', '--once'], root),
            'Scheduled payload survives ticker serialization and worker construction with custom storage')
+
+    test_pdo_retry(root)
 
     def token(scope):
         output = run([*PHP, 'vendor/bin/naf', 'mcp:token:create', 'Documentation test', '--scope', scope], root)

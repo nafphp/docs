@@ -918,10 +918,12 @@
   "Naf\\Queue\\Decorators\\Drivers\\ChannelQueueDriverInterface",
   "Naf\\Queue\\Drivers\\DelayedQueueDriverInterface",
   "Naf\\Queue\\Drivers\\FileDriver",
+  "Naf\\Queue\\Drivers\\JobDeadletteredException",
   "Naf\\Queue\\Drivers\\LeaseQueueDriverInterface",
   "Naf\\Queue\\Drivers\\PDODriver",
   "Naf\\Queue\\Drivers\\QueueDeadletterDriverInterface",
   "Naf\\Queue\\Drivers\\QueueDriverInterface",
+  "Naf\\Queue\\Drivers\\QueueFailureDetailsInterface",
   "Naf\\Queue\\Drivers\\SQLiteDriver",
   "Naf\\RateLimit\\PdoLimiter",
   "Naf\\Rbac\\Commands\\SyncCommand",
@@ -1545,6 +1547,7 @@
    "definition": {
     "arguments": [],
     "options": {
+     "id": "value",
      "keep": "flag"
     }
    },
@@ -2058,7 +2061,8 @@
    "queue:heartbeat_file": "",
    "queue:max_attempts": "3",
    "queue:path": "$basePath",
-   "queue:retry_delay": "5"
+   "queue:retry_delay": "5",
+   "queue:retry_max_delay": "0"
   },
   "rbac": {
    "rbac:lockout_permission": "'rbac.manage'",
@@ -2795,7 +2799,7 @@
     "naf/framework"
    ],
    "suggests": [],
-   "version": "v0.2.5"
+   "version": "v0.2.6"
   },
   "rate-limit": {
    "description": "Atomic PDO fixed-window rate limits for NAF hosts.",

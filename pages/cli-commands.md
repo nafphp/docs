@@ -112,12 +112,12 @@ Version **v0.2.6** · [OAuth authorization server](oauth-server.md)
 
 ## naf/queue
 
-Version **v0.2.5** · [Queues and workers](queues.md)
+Version **v0.2.6** · [Queues and workers](queues.md)
 
 | Command | Purpose | Arguments | Options |
 | --- | --- | --- | --- |
 | `queue:consume` | Run the queue worker | — | `--once`, `--verbose` (`-v`), `--channel=…`, `--channels=…`, `--max-jobs=…`, `--max-runtime=…` |
-| `queue:retry-failed` | Retry failed jobs | — | `--keep` |
+| `queue:retry-failed` | Retry failed jobs | — | `--keep`, `--id=…` |
 
 ## naf/rbac
 

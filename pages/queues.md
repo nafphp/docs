@@ -153,7 +153,8 @@ The worker defaults to three attempts with a five-second retry delay. Configure
 `queue:max_attempts` and `queue:retry_delay` in `app/config.php` to change these values.
 With the file driver, a failed attempt is requeued until the limit, then moved to deadletter
 storage. `--once` exits nonzero after one failed attempt even if another attempt remains.
-Use `--verbose` to see failure messages in worker output; exhausted failures are also logged.
+In Queue 0.2.6+, `--verbose` shows the job class, attempt number and exception class.
+The file driver also logs exhausted failures.
 
 Inspect the error and correct its cause before retrying exhausted jobs:
 
@@ -169,6 +170,62 @@ API; do not assume an unsupported `--channel` option selects them.
 
 A driver without deadletter support returns an error from this command. Deadletter
 inspection and retention are operational responsibilities.
+
+### Inspect and retry a failed database job
+
+Queue 0.2.6+ records a history for [PDO jobs](#the-database-driver-for-more-than-one-machine).
+The PDO driver keeps failed jobs in `naf_queue_jobs` with `state='failed'`.
+Run `$driver->install()` once outside a transaction in a queue database migration
+and restart your workers. This adds the `naf_queue_job_attempts` history and indexes
+without replacing existing jobs. On an older schema the worker still processes jobs,
+but the history starts only after the migration. Earlier attempts cannot be reconstructed.
+
+Find the failed job and inspect its history. Replace `42` with its database ID in both
+the second query and the retry command.
+
+```sql
+SELECT id, job_class, attempts, created_at, last_error
+FROM naf_queue_jobs WHERE state = 'failed' ORDER BY id;
+
+SELECT attempt, started_at, recorded_at, outcome, error, retry_job_id
+FROM naf_queue_job_attempts WHERE job_id = 42 ORDER BY id;
+```
+
+Check the underlying cause and retry one failed row by its numeric database ID.
+
+```sh
+vendor/bin/naf queue:retry-failed --id=42
+```
+
+Omit `--id` to retry all eligible failures. With `--keep`, the failed row stays
+available for future retries. A successful retry creates a new ready job with a fresh
+attempt budget. Its ID appears in the original job's `requeued` event. Follow that ID
+to see later failures or a `recovered` event after acknowledgement. If another active job
+already holds the same deduplication key, the failed row stays in place. A targeted
+command returns a nonzero exit status when it cannot retry that row.
+
+The history stores the original class, payload, creation time, attempt number, start
+time when known, and event time as Unix seconds. Outcomes include `retry`, `expired`,
+`failed`, `requeued` and `recovered`. Ordinary first-attempt successes leave no history.
+The worker counts expired reservations towards `queue:max_attempts`. Custom consumers can
+call `$driver->reserve(maxAttempts: 3)` to enforce the same limit. A job that exhausts this budget
+after a crash, or a payload that cannot decode to an array, moves to failed storage.
+Direct callers receive `Naf\Queue\Drivers\JobDeadletteredException`. The built-in
+worker continues to the next job in continuous mode. Repair malformed payloads before retrying.
+
+Use small identifiers in job payloads. Limit access to the history and include it in your
+database backup and retention policy. The PDO driver records the exception class and numeric
+code by default. For a safe diagnostic such as a failure category, implement
+`Naf\Queue\Drivers\QueueFailureDetailsInterface::queueFailureDetails(): string`
+on your exception. Return a fixed description without secrets, input data or stack traces.
+
+### Delay automatic retries
+
+By default, the delay stays fixed. In Queue 0.2.6+, set `queue:retry_max_delay` to a
+positive number of seconds to enable exponential backoff with jitter for leased jobs.
+With `queue:retry_delay` set to 10 and a maximum delay of 60, the first retry waits 5–10 seconds, the second waits
+10–20, the third waits 20–40 and later retries wait 30–60. Set the attempt budget
+high enough for the retries you want.
 
 ## Where the jobs live
 
@@ -236,8 +293,9 @@ $container->set(Queue::class, static fn() => new Queue(
 With Database 0.2.4+, the configured connection is bound under `PDO::class`. Alternatively,
 bind your own connection. Do not create queue tables during every request.
 
-A reserved job remains leased until acknowledgement. A crashed worker's lease expires and
-makes the job available again. Fencing rejects acknowledgements from an obsolete reservation.
+A reserved job remains leased until acknowledgement. After a crash, another worker can reclaim
+the job when the lease expires if the attempt budget allows it. The driver rejects
+acknowledgements from an obsolete reservation.
 Supported database locking prevents two active claims on the same unexpired reservation;
 lease expiry can still cause concurrent execution if the first worker continues running.
 
@@ -320,8 +378,9 @@ does not cancel business work that has become obsolete.
 
 | Key | Type | Default | Effect |
 |---|---|---|---|
-| `queue:max_attempts` | int | `3` | Attempts per job before the file driver moves it to deadletter storage |
-| `queue:retry_delay` | int | `5` | Seconds to wait before retrying a failed job |
+| `queue:max_attempts` | int | `3` | Attempt limit including expired PDO reservations in the worker |
+| `queue:retry_delay` | int | `5` | Base delay in seconds before retrying a failed job |
+| `queue:retry_max_delay` | int | `0` | Positive values enable capped exponential backoff with jitter for leased jobs |
 | `queue:heartbeat_file` | string | — | File the worker updates with a timestamp on every polling pass |
 
 ## If the result is different
@@ -329,8 +388,8 @@ does not cancel business work that has become obsolete.
 | What you see | What to check |
 |---|---|
 | Jobs are queued but never run | A worker consumes the job's channel: `queue:consume` reads `default` unless you pass `--channel` or `--channels` |
-| `Job class App\Jobs\… not found.` | Run `composer dump-autoload`; the class name and namespace match the file |
-| `… does not implement QueueJobInterface.` | The job class implements `Naf\Queue\Core\QueueJobInterface` |
+| A job fails with `RuntimeException` before it starts | Run `composer dump-autoload`, check the class name and namespace, and verify that the job implements `Naf\Queue\Core\QueueJobInterface` |
+| A targeted retry exits with an error | Check the numeric ID, the failed state, the JSON payload and any pending job with the same key |
 | A job keeps failing, then disappears | It reached `queue:max_attempts` and moved to deadletter storage; inspect it, fix the cause, run `queue:retry-failed` |
 | `Cannot write queue heartbeat.` | The directory of `queue:heartbeat_file` exists and is writable for the worker |
 | Workers on two machines do not share jobs | The file driver is local; use the [database driver](#the-database-driver-for-more-than-one-machine) |
