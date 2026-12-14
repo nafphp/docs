@@ -174,7 +174,7 @@ inspection and retention are operational responsibilities.
 ### Inspect and retry a failed database job
 
 Queue 0.2.6+ records a history for [PDO jobs](#the-database-driver-for-more-than-one-machine).
-The PDO driver keeps failed jobs in `naf_queue_jobs` with `state='failed'`.
+By default the PDO driver keeps failed jobs in `naf_queue_jobs` with `state='failed'`.
 Run `$driver->install()` once outside a transaction in a queue database migration
 and restart your workers. This adds the `naf_queue_job_attempts` history and indexes
 without replacing existing jobs. On an older schema the worker still processes jobs,
@@ -231,13 +231,55 @@ high enough for the retries you want.
 
 The default file driver stores jobs in `storage/queue/` and failed jobs in
 `storage/queue/deadletter/`, with channel-specific subdirectories. Preserve these locations
-between releases and grant write access to producers and workers. The default bootstrap
-passes these paths explicitly to FileDriver; bind a different Queue/FileDriver to customize
-them rather than assuming configuration alone changes that binding.
+between releases and grant write access to producers and workers. In Queue 0.2.7+ you can
+set the failed job directory in configuration. To change the pending directory, use the
+[custom binding](#custom-file-locations) below.
 
 Local files are not automatically shared across machines. Queue also ships SQLite and PDO
 drivers. Custom drivers implement `QueueDriverInterface`; channel, deadletter and lease
 capabilities use additional interfaces.
+
+### Store failed jobs separately
+
+In Queue 0.2.7+, set `queue:deadletters` in `app/config.php`. With the PDO driver,
+choose a dedicated table. Merge this entry into your existing configuration.
+
+```php-inline
+return [
+    'queue' => [
+        'deadletters' => 'naf_queue_deadletters',
+    ],
+];
+```
+
+Use up to 63 ASCII letters, digits and underscores, beginning with a letter or underscore.
+Run `$driver->install()` outside a transaction in a migration with the same configuration
+as the workers. In a standalone migration pass `deadletters: 'naf_queue_deadletters'`
+to the `PDODriver` constructor. Restart the workers. Installation moves existing failed
+rows with their IDs and leaves ready and reserved jobs in place. A second run collects
+inline failures left by old workers.
+
+```sql
+SELECT id, job_class, attempts, last_error, failed_at, errors
+FROM naf_queue_deadletters ORDER BY id;
+```
+
+The `errors` JSON array records failures alongside the original payload. For older jobs
+only the last error may be available, with an unknown failure time. The
+[retry command](#inspect-and-retry-a-failed-database-job) accepts the same job ID.
+The worker uses the original constructor arguments and a fresh attempt budget. Keep
+`naf_queue_job_attempts` through recovery so the driver can follow earlier job IDs.
+Update backups and monitoring to include the new table.
+
+With FileDriver, use a local directory such as `'deadletters' => 'storage/failed'`.
+Relative configuration paths start at the application root. Keep the directory separate
+from pending jobs and outside the public web root. An explicit constructor path takes
+precedence. The older `queue:deadletterPath` remains a fallback. Each file keeps errors
+outside `payload` and returns to its original channel on retry. Limit access to the
+files because they can contain exception messages and traces.
+
+Before switching an existing custom table or directory, recover or move its contents.
+The installer migrates only inline PDO failures.
 
 ### Custom file locations
 
@@ -334,6 +376,129 @@ class. File keys must pass `safePath`, so the colon-containing example above is 
 
 Set `queue:heartbeat_file` to an application-specific writable path for a worker heartbeat.
 Monitor its age together with failures and backlog; it proves polling, not successful jobs.
+
+## Pause jobs during a service outage
+
+Queue 0.2.7+ can leave jobs waiting for a service while other jobs continue. Use the
+PDO driver on MariaDB, MySQL, PostgreSQL or SQLite. Run `$driver->install()` to create
+`naf_queue_services` and restart your workers. The file and legacy SQLite drivers
+reject dependent jobs before removing the message.
+
+For multiple workers, use Queue 0.2.8 or later. Each worker releases the locks for
+a blocked class before scanning for another job. This avoids a deadlock between
+workers that skip the same service. Upgrading from 0.2.7 only requires updating the
+package and restarting workers.
+
+### Match a job to a service
+
+Suppose a mounted catalog file can become unavailable. This job declares its dependency
+and reports an outage if the file disappears after reservation.
+
+```php title="app/Jobs/ReadCatalog.php"
+<?php
+
+declare(strict_types=1);
+
+namespace App\Jobs;
+
+use Naf\CLI\Core\Output;
+use Naf\Queue\Core\QueueJobInterface;
+use Naf\Queue\Dependency\DependencyUnavailableException;
+use Naf\Queue\Dependency\RequiresService;
+
+#[RequiresService('catalog')]
+final class ReadCatalog implements QueueJobInterface
+{
+    public function execute(Output $output): void
+    {
+        $stream = @fopen(BASE_PATH . '/storage/catalog.csv', 'rb');
+        if (!$stream) {
+            throw new DependencyUnavailableException('catalog');
+        }
+
+        try {
+            if (fgets($stream) === false) {
+                throw new \RuntimeException('Expected a catalog header.');
+            }
+            $output->writeLine('Read catalog header.');
+        } finally {
+            fclose($stream);
+        }
+    }
+}
+```
+
+Use the exact same name in `app/config.php`. Merge the `services` entry into the
+existing `queue` settings.
+
+```php-inline
+return [
+    'queue' => [
+        'services' => [
+            'catalog' => [
+                'probe' => static function (): bool {
+                    $file = BASE_PATH . '/storage/catalog.csv';
+                    clearstatcache(true, $file);
+
+                    return is_readable($file);
+                },
+                'interval' => 60,
+                'maxConcurrentJobs' => 1,
+            ],
+        ],
+    ],
+];
+```
+
+After bootstrap, enqueue with `queue()->push(\App\Jobs\ReadCatalog::class)`. With
+the file missing, the first attempt opens the circuit. Add a header line to
+`storage/catalog.csv`. After the next successful check the worker prints
+`Read catalog header.` An empty file is a job error and uses the ordinary retry budget.
+
+Use lowercase service names starting with a letter. Names can include digits, dots,
+underscores and hyphens, up to 64 characters. Repeat `#[RequiresService]` for jobs
+that need several services. All must be available. The worker reads attributes on
+the PHP class, including for jobs inserted by other producers. Payload fields cannot
+override them. A missing registration leaves the job queued and produces a configuration
+error. Correct the name and restart the workers.
+
+### Choose a probe and recovery policy
+
+A probe can be a zero-argument callback returning a boolean or an implementation of
+`Naf\Queue\Dependency\HealthCheckInterface`. `HttpHealthCheck` checks for HTTP 2xx
+without following redirects. `TcpHealthCheck` checks whether a port accepts connections.
+These checks accept a `timeout` in seconds. Bound any I/O in callbacks yourself and
+set the probe lease longer than the timeout.
+
+| Setting | Default | Effect |
+|---|---|---|
+| `probe` | required | Checks whether the service is available |
+| `failureThreshold` | `1` | Consecutive service failures that open the circuit |
+| `interval` | `60` | Recovery interval in seconds |
+| `maxInterval` | `null` | Optional cap for exponential backoff with jitter |
+| `healthInterval` | `0` | Positive seconds enable checks during normal operation |
+| `leaseSeconds` | `10` | Exclusive probe lease in seconds |
+| `maxConcurrentJobs` | `null` | Optional limit on simultaneous job reservations across classes sharing a service |
+
+A new service starts CLOSED. A declared service outage refunds the current attempt.
+Below the failure threshold the affected job waits one interval. A successful job
+resets the failure count. While OPEN, the queue skips blocked classes before reserving
+work, including manually retried jobs. Delivery still requires idempotent operations.
+A network timeout can occur after a remote write has succeeded.
+
+A due recovery check moves the circuit to HALF_OPEN. One worker holds the probe lease.
+Another can take over after expiry. A stale response cannot overwrite a newer result.
+A successful probe closes the circuit. Other jobs continue throughout recovery.
+
+The worker checks due services before reservation, including while idle. If you already
+use a [scheduler](scheduling.md), set `queue:probe_on_reserve` to `false` and call
+`$driver->checkServices()` from an independent recurring job. The first scheduled call
+at or after the due time runs the check. Keep that job independent of the services
+it checks. Run probes outside database transactions.
+
+Read `$driver->serviceStatus()` to see each service's state, outage duration, check
+times, failure count, diagnostic code, probe lease and number of blocked due jobs.
+One job can contribute to several service counts. Timestamps are Unix seconds.
 
 ## Persist a job for later
 

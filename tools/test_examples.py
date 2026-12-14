@@ -546,6 +546,8 @@ def test_pdo_retry(root):
     # Run the published SQL and CLI examples against two persistent failed jobs.
     binding = root / 'app/custom-queue.php'
     previous_binding = binding.read_text()
+    config = root / 'app/config.php'
+    old_config = config.read_text() if config.exists() else None
     marker = '### Inspect and retry a failed database job'
     failed_jobs, history = fragment('queues.md', marker, 'sql').strip().split('\n\n')
     retry_command = shlex.split(fragment('queues.md', marker, 'sh'))
@@ -577,7 +579,32 @@ foreach ([42, 43] as $id) {
                    'Original history survives retry without raw exception text')
             expect(db.execute('SELECT outcome FROM naf_queue_job_attempts WHERE job_id=?',
                               (events[-1][5],)).fetchone() == ('recovered',), 'Follow the retry to its acknowledgement')
+
+            table = '### Store failed jobs separately'
+            config.write_text('<?php\n' + fragment('queues.md', table))
+            run([*PHP, '-r', r'require "bootstrap.php"; \Naf\Queue\queue()->driver()->install();'], root)
+            rows = db.execute(fragment('queues.md', table, 'sql')).fetchall()
+            expect(len(rows) == 1 and rows[0][0] == 43 and len(json.loads(rows[0][5])) == 1
+                   and not db.execute(failed_jobs).fetchall(), 'Move the remaining failure with its diagnostics')
+            run([*PHP, 'vendor/bin/naf', 'queue:retry-failed', '--id=43'], root)
+            consume = [*PHP, 'vendor/bin/naf', 'queue:consume', '--once']
+            expect('Recorded signup for user 43' in run(consume, root), 'Retry from the separate table')
+
+            config.write_text('<?php\n' + fragment('queues.md', '### Match a job to a service'))
+            run([*PHP, '-r', r'require "bootstrap.php"; \Naf\Queue\queue()->push(\App\Jobs\ReadCatalog::class);'], root)
+            run(consume, root)
+            expect(db.execute("SELECT state FROM naf_queue_services WHERE name='catalog'").fetchone() == ('OPEN',)
+                   and db.execute('SELECT attempts FROM naf_queue_jobs').fetchall() == [(0,)],
+                   'Wait for the catalog without spending an attempt')
+            (root / 'storage/catalog.csv').write_text('id,name\n')
+            db.execute("UPDATE naf_queue_services SET next_check_at=0 WHERE name='catalog'")
+            db.commit()
+            expect('Read catalog header.' in run(consume, root), 'Resume after the configured probe succeeds')
     finally:
+        if old_config is not None:
+            config.write_text(old_config)
+        else:
+            config.unlink(missing_ok=True)
         binding.write_text(previous_binding)
 
 
@@ -1211,7 +1238,7 @@ def main():
         print('PASS Flow components and fragments', flush=True)
         integrations = root / 'integrations'
         shutil.copytree(starter, integrations)
-        run([*COMPOSER, 'require', 'naf/framework:^0.2.12', 'naf/client', 'naf/queue', 'naf/schedule', 'naf/mcp',
+        run([*COMPOSER, 'require', 'naf/framework:^0.2.12', 'naf/client', 'naf/queue:^0.2.8', 'naf/schedule', 'naf/mcp',
              'naf/i18n', 'naf/rbac', 'naf/websocket',
              '--with-all-dependencies', '--no-interaction', '--prefer-dist'], integrations)
         run([*COMPOSER, 'require', '--dev', 'phpunit/phpunit:^12.1',

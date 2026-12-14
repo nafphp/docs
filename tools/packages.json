@@ -916,7 +916,19 @@
   "Naf\\Queue\\Decorators\\Drivers\\ChannelDeadletterDriverInterface",
   "Naf\\Queue\\Decorators\\Drivers\\ChannelDriver",
   "Naf\\Queue\\Decorators\\Drivers\\ChannelQueueDriverInterface",
+  "Naf\\Queue\\Dependency\\CallbackHealthCheck",
+  "Naf\\Queue\\Dependency\\CircuitBreaker",
+  "Naf\\Queue\\Dependency\\CircuitStorageInterface",
+  "Naf\\Queue\\Dependency\\DependencyConfigurationException",
+  "Naf\\Queue\\Dependency\\DependencyUnavailableException",
+  "Naf\\Queue\\Dependency\\HealthCheckInterface",
+  "Naf\\Queue\\Dependency\\HttpHealthCheck",
+  "Naf\\Queue\\Dependency\\PdoCircuitStorage",
+  "Naf\\Queue\\Dependency\\RequiresService",
+  "Naf\\Queue\\Dependency\\ServiceDependency",
+  "Naf\\Queue\\Dependency\\TcpHealthCheck",
   "Naf\\Queue\\Drivers\\DelayedQueueDriverInterface",
+  "Naf\\Queue\\Drivers\\FailureDetails",
   "Naf\\Queue\\Drivers\\FileDriver",
   "Naf\\Queue\\Drivers\\JobDeadletteredException",
   "Naf\\Queue\\Drivers\\LeaseQueueDriverInterface",
@@ -2058,11 +2070,14 @@
   },
   "queue": {
    "queue:deadletterPath": "$default",
+   "queue:deadletters": "",
    "queue:heartbeat_file": "",
    "queue:max_attempts": "3",
    "queue:path": "$basePath",
+   "queue:probe_on_reserve": "true",
    "queue:retry_delay": "5",
-   "queue:retry_max_delay": "0"
+   "queue:retry_max_delay": "0",
+   "queue:services": "[]"
   },
   "rbac": {
    "rbac:lockout_permission": "'rbac.manage'",
@@ -2799,7 +2814,7 @@
     "naf/framework"
    ],
    "suggests": [],
-   "version": "v0.2.6"
+   "version": "v0.2.8"
   },
   "rate-limit": {
    "description": "Atomic PDO fixed-window rate limits for NAF hosts.",
