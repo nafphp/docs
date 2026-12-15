@@ -110,6 +110,10 @@ nav:
       - Contact form: recipes/contact-form.md
       - Login form: recipes/login-form.md
       - JSON API with a database: recipes/json-api.md
+  - Deep Dive:
+      - How named routes work: deep-dive/named-routes.md
+      - When services are shared: deep-dive/service-lifetimes.md
+      - What survives a redirect: deep-dive/redirects.md
   - Store data:
       - Database and migrations: database.md
       - ORM and repositories: orm.md

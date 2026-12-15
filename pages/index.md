@@ -4,20 +4,20 @@ title: NAF overview
 
 # NAF overview { #what-naf-is }
 
-NAF is a PHP microframework for HTTP applications and services. The core provides routing,
-controller dispatch, a dependency injection container, configuration, events, logging and
-error handling. Optional Composer packages add templates, forms, authentication, persistence
-and background jobs.
+NAF is a small PHP framework for building websites and HTTP services. You decide which
+function or class method handles a request and what it returns. NAF finds that code,
+supplies its dependencies and sends the response.
 
-Application code uses ordinary PHP classes and explicitly imported helper functions. Route
-handlers return PSR-7 responses; controllers receive services through their constructors.
-No base controller or application-wide ORM is required.
-
-For individual topics, start with [Routing](routing.md), [Controllers](controllers.md),
-[Views and templates](views.md), [Forms and validation](forms.md) or
-[Dependency injection](dependency-injection.md). The navigation lists the full set of chapters.
+If you're trying NAF for the first time, [install the starter](install.md) and
+[build your first application](first-app.md). You'll have a working project to explore
+and a place to try the examples in the guides. For a service that only returns JSON,
+you can also [start with the core](install.md#core-only-project).
 
 ## A first route
+
+Here's a preview of a complete `app/routes.php` for a project with a single endpoint.
+The starter has its own routes. You can leave them in place until the first application
+walks you through replacing them.
 
 ```php title="app/routes.php"
 <?php
@@ -29,6 +29,8 @@ route()->add('GET', '/hello/{name}', function (string $name) {
 }, 'hello');
 ```
 
+With this route in place and the development server running, try a name in the URL.
+
 ```bash
 curl http://127.0.0.1:8000/hello/Ada
 ```
@@ -39,14 +41,15 @@ curl http://127.0.0.1:8000/hello/Ada
 }
 ```
 
-The placeholder `{name}` reaches the closure's `$name` argument, and `json()` returns a PSR-7
-response with `Content-Type: application/json; charset=UTF-8`. [Your first
-application](first-app.md) builds this endpoint and an HTML page step by step.
+NAF passes `Ada` to the closure as `$name` because the path contains `{name}`.
+`json()` takes care of both encoding the array and setting the response's content type.
+The route name at the end, `hello`, gives other parts of your application a way to
+[link to this endpoint](deep-dive/named-routes.md) even if its path changes.
 
 ## Choose a starting point
 
-You need PHP 8.3 or newer and Composer. Individual packages require additional extensions;
-the installation guide and package chapters name them.
+You need PHP 8.3 or newer and Composer. The installation guide and package
+chapters list any additional PHP extensions you'll need.
 
 <div class="grid cards" markdown>
 
@@ -70,7 +73,7 @@ the installation guide and package chapters name them.
 
     ---
 
-    Small website, JSON APIs, contact form or login: complete, tested examples.
+    Try a complete example for a website, JSON API, contact form or login.
 
     [:octicons-arrow-right-24: Application scenarios](recipes/index.md)
 
@@ -100,16 +103,17 @@ the installation guide and package chapters name them.
 
 </div>
 
-If this is your first time using NAF, install the starter and follow Your first application.
-You can learn the core concepts as you use them; there is no need to read every reference
-chapter first.
-
 ## Target audience
 
-The documentation assumes familiarity with PHP classes, namespaces, Composer and basic HTTP.
-It explains NAF conventions as they are introduced. Start with the first application before
-using reference fragments, which assume an application is already bootstrapped. The small
-website and JSON API tutorials also provide complete setup in their own directories.
+The guides assume familiarity with PHP classes, namespaces, Composer and basic HTTP.
+The [tutorials](recipes/index.md) include complete files. When you're looking up one
+operation, the [cheat sheet](cheat-sheet.md) and [function index](function-index.md)
+give you shorter examples and signatures to use in an existing application.
+
+For a closer look at how the pieces work together, the **Deep Dive** guides follow
+[a link from template to controller](deep-dive/named-routes.md), explain
+[when two objects share a service](deep-dive/service-lifetimes.md) and trace
+[what survives a redirect](deep-dive/redirects.md).
 
 ## Core features
 
@@ -127,10 +131,13 @@ implements PSR-18. [Application lifecycle](lifecycle.md) explains boot and reque
 
 ## Design principles
 
-NAF keeps application structure and optional capabilities separate from the HTTP core.
-Install the packages needed for the application, configure their services and keep business
-rules in application classes. Extend behavior through the container, events and plugin
-interfaces rather than copying framework internals.
+Start with an ordinary PHP class or a closure. A controller can receive the services it
+needs through its constructor, and your application can keep its own model classes.
+There's no required base controller or ORM.
 
-Your application defines validation rules, access policies, schemas, tests and deployment
-settings. The [worked examples](recipes/index.md) show these responsibilities together.
+Add packages as your application grows. For example, [View](views.md) gives you HTML
+templates, [Form](forms.md) handles validation and [Mail](mail.md) delivers messages.
+In the [contact form](recipes/contact-form.md) you'll see how to change where messages
+go during development while keeping the same controller. For other ways to adapt NAF,
+see [Dependency injection](dependency-injection.md), [Events](events.md) and
+[Plugin development](plugins.md).

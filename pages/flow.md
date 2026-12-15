@@ -1,15 +1,19 @@
 ---
 title: Flow
+install_instructions: inline
 requires:
   - naf/flow
 ---
 
 # Flow
 
-Native JavaScript components for server-rendered NAF views. Bind an ordinary class or
-object to a container, change its public fields and update the page. Load HTML fragments
-or JSON through the host's normal routes. The plugin registers and starts its runtime
-automatically through `naf/view`.
+You can give a server-rendered page interactive controls while keeping your
+existing PHP routes. For example, changing a filter can refresh the results
+without losing the rest of the page. A Flow component keeps track of the
+selection in JavaScript and can ask the same route for an HTML fragment or JSON.
+
+Flow registers its runtime through `naf/view`. Your application supplies the
+JavaScript object or class that controls each interactive part of the page.
 
 ## How the pieces connect
 

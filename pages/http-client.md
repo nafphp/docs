@@ -6,12 +6,16 @@ requires:
 
 # HTTP client
 
-`naf/client` implements PSR-18 for outbound HTTP calls. It selects the first available
-transport: cURL, then PHP streams. cURL supports bounded-memory request and response bodies;
-the stream-wrapper transport buffers bodies as strings.
+When your application calls another service, a missing resource and an
+unreachable server need different responses. If the service answers with a
+404, you have an HTTP response to inspect. If the connection fails, you need
+to handle a transport exception.
 
-Use this chapter in an existing [NAF application](first-app.md). The cURL transport requires
-`ext-curl`; the fallback needs PHP URL streams enabled.
+`naf/client` follows PSR-18. It uses cURL when `ext-curl` is available and
+falls back to PHP URL streams when they're enabled. cURL can stream large
+bodies, while the fallback holds them in memory. The examples below assume
+an [existing application](first-app.md) and use illustrative URLs. Substitute
+the endpoint of the service you're calling.
 
 ## Sending a request
 

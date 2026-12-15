@@ -1,5 +1,6 @@
 ---
 title: A JSON API with a database
+install_instructions: inline
 requires:
   - naf/database
   - naf/cli
@@ -13,7 +14,7 @@ response helpers. A repository keeps the PDO queries separate from HTTP handling
 
 | Result | Packages | Starting point |
 |---|---|---|
-| Article CRUD with SQLite, migrations and JSON errors | Core + `naf/database` 0.2.4+ + `naf/cli`; `pdo_sqlite` | [Core-only installation](../install.md#core-only-project) |
+| List, create, read and delete articles with SQLite and JSON errors | Core + `naf/database` 0.2.4+ + `naf/cli`; `pdo_sqlite` | [Core-only installation](../install.md#core-only-project) |
 
 Choose this scenario when requests must save and retrieve records. For a public API that
 only returns data from a PHP service, use [the JSON API without a database](simple-json-api.md)

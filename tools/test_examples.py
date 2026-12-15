@@ -41,8 +41,12 @@ def run(command, cwd):
     return result.stdout
 
 
-def copy_examples(page, root):
+def copy_examples(page, root, only=None):
     blocks = BLOCKS.findall((PAGES / page).read_text())
+    if only is not None:
+        blocks = [(name, content) for name, content in blocks if name in only]
+        if {name for name, _ in blocks} != set(only):
+            raise RuntimeError(f'Missing file in {page}, expected {only}')
     if not blocks:
         raise RuntimeError(f'No complete file blocks in {page}')
     for name, content in blocks:
@@ -162,6 +166,43 @@ def test_first(client):
     expect(result[0] == 200 and json.loads(result[2]) == {'hello': 'Ada'}, 'First app JSON route')
     expect('application/json' in result[1]['Content-Type'], 'JSON content type')
     expect(client.request('/does-not-exist')[0] == 404, 'Unknown HTML route')
+
+
+def test_deep_dives(root):
+    # Keep the published bootstrap, entry point and config for the main tutorial path.
+    copy_examples('first-app.md', root, only={'app/routes.php', 'app/Controllers/HomeController.php',
+                                              'app/views/home.phtml', '.env'})
+    run([*COMPOSER, 'dump-autoload', '--no-interaction'], root)
+    with server(root) as client:
+        test_first(client)
+        expect('href="/hello/Ada"' in client.request('/')[2], 'The template builds the original URL')
+        expect(json.loads(client.request('/hello/Lin')[2]) == {'hello': 'Lin'}, 'Greeting follows the URL')
+
+    page = 'deep-dive/named-routes.md'
+    routes = root / 'app/routes.php'
+    original = routes.read_text()
+    old = fragment(page, '## One route, two lookups').strip()
+    new = fragment(page, '## Move the endpoint').strip()
+    expect(old in original, 'The Deep Dive starts with the first application route')
+    routes.write_text(original.replace(old, new))
+    with server(root) as client:
+        expect(client.request('/hello/Ada')[0] == 404, 'Existing bookmark still uses the old path')
+        expect('href="/hi/Ada"' in client.request('/')[2], 'Re-rendering uses the new path')
+        expect(json.loads(client.request('/hi/Ada')[2]) == {'hello': 'Ada'}, 'The JSON key stays the same')
+
+    routes.write_text(original)
+    template = root / 'app/views/home.phtml'
+    template.write_text(template.read_text().replace("'Ada'", "'Ada Lovelace'"))
+    with server(root) as client:
+        expect('href="/hello/Ada%20Lovelace"' in client.request('/')[2], 'A name is encoded once')
+        expect(json.loads(client.request('/hello/Ada%20Lovelace')[2]) == {'hello': 'Ada Lovelace'},
+               'Controller receives a decoded name')
+
+    page = 'deep-dive/service-lifetimes.md'
+    copy_examples(page, root)
+    expected = fragment(page, 'Expected output', 'text')
+    expect(run([*PHP, 'bin/report-settings.php'], root).strip() == expected.strip(),
+           'Replacing settings affects future reports while previous ones keep their currency')
 
 
 def test_controllers(root):
@@ -429,12 +470,20 @@ def test_starter(client):
 
 
 def test_contact(root, client):
+    controller = (root / 'app/Controllers/ContactController.php').read_text()
+    for marker in ('## Follow an invalid submission', '## Follow a successful submission'):
+        excerpt = fragment('deep-dive/redirects.md', marker)
+        expect(' '.join(excerpt.split()) in ' '.join(controller.split()),
+               f'Redirect guide matches the contact controller at {marker}')
     token = csrf(client.request('/contact'))
     expect(csrf(client.request('/contact')) == token, 'csrf()->token() reuses the session token')
     expect(client.form('/contact', {'name': 'Ada'})[0] == 400, 'Missing CSRF rejected')
     missing = client.form('/contact?email=url@example.com', {'_csrf': token, 'name': 'Ada',
                                                           'message': 'Only the URL has an email.'})
     expect(missing[0] == 422 and 'url@example.com' not in missing[2], 'Contact ignores query fields')
+    short = client.form('/contact', {'_csrf': token, 'name': 'Ada', 'email': 'ada@example.com', 'message': 'Hello'})
+    expect(short[0] == 422 and 'At least 10 characters.' in short[2] and '>Hello</textarea>' in short[2],
+           'The browser exercise shows the message error and retains its text')
     invalid = client.form('/contact', {'_csrf': token, 'name': '<script>alert(1)</script>',
                                       'email': 'invalid', 'message': 'short'})
     expect(invalid[0] == 422 and 'error-msg' in invalid[2], 'Contact validation errors')
@@ -442,15 +491,16 @@ def test_contact(root, client):
     expect(not list((root / 'storage/mail').glob('*.json')), 'Invalid contact sends nothing')
     token = csrf(invalid)
     valid = client.form('/contact', {'_csrf': token, 'name': 'Ada', 'email': 'ada@example.com',
-                                    'message': 'A local test message.'})
+                                    'message': 'Hello from Berlin!'})
     expect(valid[0] == 302 and valid[1]['Location'] == '/contact', 'Contact redirects')
     files = list((root / 'storage/mail').glob('*.json'))
     expect(len(files) == 1, 'Exactly one local mail preview')
     mail = json.loads(files[0].read_text())
-    expect(mail['replyTo'] == 'ada@example.com' and 'A local test message.' in mail['content']
+    expect(mail['replyTo'] == 'ada@example.com' and 'Hello from Berlin!' in mail['content']
            and mail['isHtml'] is False, 'Mail contents and plain-text flag')
     expect('Thank you' in client.request('/contact')[2], 'Flash message after redirect')
     expect('Thank you' not in client.request('/contact')[2], 'Flash consumed once')
+    expect(list((root / 'storage/mail').glob('*.json')) == files, 'Refreshing leaves exactly one message')
 
 
 def test_login(root, client):
@@ -1168,6 +1218,10 @@ def main():
             with server(starter) as client:
                 test_starter(client)
             print('PASS untouched published starter', flush=True)
+            deep_dives = root / 'deep-dives'
+            shutil.copytree(starter, deep_dives)
+            test_deep_dives(deep_dives)
+            print('PASS first application with original bootstrap, named routes and service lifetimes', flush=True)
             run([*COMPOSER, 'require', 'naf/auth', 'naf/orm', 'naf/mail',
                  '--no-interaction', '--prefer-dist'], starter)
         if args.starter:

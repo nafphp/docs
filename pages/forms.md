@@ -6,19 +6,23 @@ requires:
 
 # Forms and validation
 
-`naf/form` validates submitted values, displays field errors, refills form fields and
-protects state-changing browser requests with CSRF tokens. Since Form **0.2.3**, the CSRF
-check runs for every request method except GET, HEAD and OPTIONS, including PATCH.
+A useful form lets someone correct a field without retyping the whole message.
+With `naf/form` you can check submitted values in the controller, then display
+those values alongside field errors in the template. The plugin also checks
+the session's CSRF token before a submission reaches your action.
 
-Use the examples in a bootstrapped application. Template examples assume the starter's
-`naf/view` package for HTML escaping; validation itself does not require View.
-
-Starter 0.2.4+ includes Form 0.2.4 and the CSRF behaviour described here. For older
-applications, see the [version notes](#use-the-corrected-helper-release).
+The [starter](first-app.md) includes Form, Session and View. These examples use
+View for HTML escaping. You can also use the validator on its own. For projects
+created before starter 0.2.4, check the [version notes](#use-the-corrected-helper-release).
 
 ## Quick start
 
-A controller validates the request body and returns the form again with its errors:
+If you're starting with an empty form, the [contact form tutorial](recipes/contact-form.md)
+includes both routes, the GET action and the success path. The two fragments here
+focus on the point where a submission fails validation.
+
+In your POST action, pass the body and your rules to the validator. If any rule
+fails, return the template with the validator so it can display the errors.
 
 ```php-inline
 use function Naf\Form\validator;
@@ -56,7 +60,9 @@ use function Naf\View\s;
 </form>
 ```
 
-The [contact form](recipes/contact-form.md) builds a complete, tested version of this flow.
+Here the template reads submitted values with `memory()`. The contact form tutorial
+passes checked fields explicitly instead, so it can keep URL parameters out of
+the displayed values.
 
 ## Import helpers { #the-helpers-are-namespaced }
 
@@ -187,8 +193,9 @@ The class name `error` is not configurable; style it, or use `has_error()` to pr
 A failed validation should not empty the form. `memory()` reads the **current request**
 through the combined `param()->get()` lookup, including query values. To redisplay only
 submitted fields, pass the checked body values to the template as in the
-[contact form](recipes/contact-form.md). `memory()` leaves escaping to you and only
-cannot retain values across a redirect.
+[contact form](recipes/contact-form.md). After a redirect the browser makes a new request,
+so the earlier input is gone. [What survives a redirect](deep-dive/redirects.md)
+shows when a flash message can help and when to render the form immediately.
 For HTML, escape the value with `s()` from `naf/view`, or `htmlspecialchars()` yourself:
 
 ```html+php
@@ -241,7 +248,13 @@ Treat hidden values as user input and check permissions when processing the form
 
 ## CSRF protection
 
-The plugin rejects state-changing browser requests that do not carry the session's token.
+A browser can send a session cookie with a request the visitor didn't intend to
+make. To protect against cross-site request forgery (CSRF), the form includes a
+token tied to that session. The plugin checks it before your action runs, leaving
+your controller to validate the fields and decide whether the action is allowed.
+
+Form 0.2.3 and later check POST, PUT, PATCH and DELETE requests. Only GET, HEAD
+and OPTIONS are exempt by default.
 Use `csrf_field()` in each local state-changing form with Form 0.2.5+. It reads the current
 session token each time. The equivalent explicit markup also works with Form 0.2.3+:
 
@@ -275,7 +288,7 @@ and before the controller or closure is called.
 
 | Form version | Checked methods |
 |---|---|
-| 0.2.3 and newer | every method except GET, HEAD and OPTIONS, including PATCH |
+| 0.2.3 and newer | PATCH and all other methods except GET, HEAD and OPTIONS |
 | 0.2.2 and older | POST, PUT and DELETE only |
 
 The token is read from the `_csrf` body field. When the parsed body has no `_csrf` field,

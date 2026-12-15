@@ -24,8 +24,9 @@ cd naf-catalog-api
 mkdir -p app/Controllers app/Services public
 ```
 
-Every titled block is a complete file relative to `naf-catalog-api/`. PHP 8.3+ needs the
-core's JSON and PDO extensions; no database driver or connection is used by this example.
+Every titled block is a complete file relative to `naf-catalog-api/`. Use PHP 8.3+
+with JSON. This tutorial uses an in-memory catalog, so you can focus on the HTTP responses.
+Framework versions before 0.2.12 also require PDO, even for this example.
 
 ```json title="composer.json"
 {

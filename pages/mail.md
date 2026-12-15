@@ -6,17 +6,21 @@ requires:
 
 # Sending mail
 
-`naf/mail` builds messages and delivers them through a transport. The default transport uses
-PHP's `mail()` and requires a configured delivery system. In local development, first select
-the shipped [capture transport](#testing-without-a-mail-server) or the
-[contact form outbox](recipes/contact-form.md#a-local-mail-outbox).
+An application can compose the same message in development and production.
+The **transport** determines where it goes. For a first local run, use
+[DummyTransport](#testing-without-a-mail-server) to inspect messages in memory
+or the [contact form outbox](recipes/contact-form.md#a-local-mail-outbox)
+to keep a file you can open after the request.
 
-Use a [queue](queues.md) when delivery should occur after the HTTP response. A successful
-transport call does not prove that a recipient received the message.
+By default, `naf/mail` hands messages to PHP's `mail()`, which uses the host's
+delivery configuration. A successful handoff tells you the transport accepted
+the message. Final delivery to the recipient happens separately. If a visitor
+shouldn't have to wait for the handoff, you can [queue the work](#not-making-somebody-wait-for-it).
 
 ## Sending a message
 
-`mail()` creates a message with configured sender defaults, and `mailer()` sends it. Both are imported from
+Once you've selected the transport, `mail()` creates a message with your sender
+defaults and `mailer()` sends it through that transport. Both helpers live in
 `Naf\Mail`.
 
 ```php-inline
@@ -31,7 +35,9 @@ $message = mail()
 mailer()->send($message);
 ```
 
-Every setter returns the message, so the calls chain in any order you like.
+The setters return the message, so you can chain them or keep building it in
+separate steps. Check [the result of delivery](#when-it-does-not-go-out) before
+showing a success message.
 
 ## Recipients
 
@@ -203,11 +209,10 @@ does not itself render, validate, persist or redact values.
 
 `naf/mail` ships `Naf\Mail\Core\Transport\DummyTransport`. It records a copy of every
 message in memory, returns `true` and never connects to a mail server. Start from
-[Your first application](first-app.md), install the package and create the directory for
-the demo script:
+[Your first application](first-app.md) with Mail installed as shown above.
+Create a directory for the demo script in the project root.
 
 ```bash
-composer require naf/mail
 mkdir -p bin
 ```
 

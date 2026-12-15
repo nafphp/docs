@@ -6,9 +6,14 @@ requires:
 
 # Monitoring
 
-`naf/monitoring` records declared counters, gauges and histograms, exports them to
-StatsD or DogStatsD, and can decorate a PSR-3 logger. The application chooses its
-metrics, labels and collector. The default exporter performs no network I/O.
+How many orders came through the website today? A counter can record each order
+as it's created. Giving it a `channel` label lets you compare the web total with
+other sales channels. The quick start shows the measurements in your terminal,
+so you can check what you're recording before connecting a collector.
+
+`naf/monitoring` supports counters, gauges and histograms, can export to StatsD
+or DogStatsD and can decorate a PSR-3 logger. The default exporter sends no
+network traffic.
 
 Use this guide in an existing [NAF application](first-app.md), with PHP 8.3+ and
 Framework 0.2.3 or newer.

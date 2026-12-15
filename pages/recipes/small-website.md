@@ -1,14 +1,19 @@
 ---
 title: A small website
+install_instructions: inline
 requires:
   - naf/view
 ---
 
 # A small website
 
-Build a two-page public website with a shared layout, a stylesheet and a greeting preview.
-The preview reads a name from the query string and escapes it before displaying it. It does
-not save data, sign in users or send messages.
+The home page and About page share a header, navigation and stylesheet. Keeping
+those pieces in a layout means a change to the navigation reaches both pages.
+We'll also add a greeting preview so you can see how a value from the URL makes
+its way into the HTML and where to escape it.
+
+The site is public and read-only. You can follow the example with the core and
+View alone, without setting up sessions or a database.
 
 | Result | Packages | Starting point |
 |---|---|---|

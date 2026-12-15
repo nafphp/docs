@@ -4,9 +4,12 @@ title: Testing applications
 
 # Testing applications
 
-Test business rules independently of HTTP, then exercise request handling and the emitted
-response. Calling a controller directly does not exercise routing, CSRF, sessions or
-response emission.
+A greeting service can tell you whether it handles a blank name correctly.
+To find out whether `/hello/Ada` reaches that service, you also need to exercise
+routing. And to verify what arrives in a browser, you need a running server.
+
+This guide uses each approach where it helps. Calling a controller directly
+leaves out routing, CSRF, session handling and the final response sent over HTTP.
 
 The examples start from [Your first application](first-app.md). Run commands from its project
 root. They use local data and do not require a database or external service.

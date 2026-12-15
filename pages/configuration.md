@@ -4,9 +4,16 @@ title: Configuration
 
 # Configuration
 
-Configuration files return PHP arrays. NAF merges the core defaults, plugin configuration,
-and finally `app/config.php`. Optional named sources can then override these server defaults
-before plugins use configuration.
+A setting you want to change between installations belongs in configuration.
+For example, the starter's welcome template reads `config('showQuote', true)`.
+Set `'showQuote' => false` in `app/config.php` and reload the welcome page to
+hide the quote. The template can keep its default while your project chooses
+what visitors see.
+
+Configuration files return PHP arrays. NAF combines core defaults, plugin settings
+and finally `app/config.php`. Most applications can put their overrides there.
+If another system manages some of your settings, [named sources](#load-overrides-before-plugin-boot)
+can supply those values before plugins use them.
 
 ## Environment files
 
@@ -54,8 +61,9 @@ Where the value may come from the process environment, use an `ENV:` reference o
 
 ## Application environment
 
-`env()` returns the **environment name as a string**. It does not read arbitrary keys and
-it does not return an object with `isProduction()` methods.
+Use `env()` when the application needs to know which environment it's running in.
+It returns the environment name as a string. For individual settings such as
+`DB_HOST`, use the [environment lookup](#read-environment-values) above.
 
 ```php-inline
 use Naf\Core\Environment;
@@ -89,7 +97,8 @@ $key = config('api:key');
 $url = config('api:url', 'https://api.example.com');
 ```
 
-Colons traverse nested arrays. The default is used when a value is absent or `null`.
+For example, `config('api:key')` reads the `key` entry inside the `api` array above.
+Each colon takes you one level deeper. The default applies when the value is absent or `null`.
 Configuration is created lazily and cached. `config()` reads values; use the named-layer API
 below when an application needs overrides.
 

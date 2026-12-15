@@ -4,13 +4,16 @@ title: Dependency injection
 
 # Dependency injection
 
-Declare a required service in your class's constructor, and NAF can supply it when building
-that class. This is constructor injection. For concrete classes, NAF can also build their
-dependencies automatically; this is autowiring.
+In the [product controller](controllers.md#dependencies), the constructor asks for a
+`ProductService`. There's no call to `new ProductService()` in the controller. NAF
+creates the service and passes it in when it builds the controller. In a test you
+can supply the dependency yourself. That's constructor injection.
 
-The default `AutoResolvingContainer` wraps the PSR-11 `Container` and provides that behavior.
-Start with the example below. You only need explicit registrations when choosing an interface
-implementation, custom construction or a shared instance.
+The default container can work out how to build many concrete classes from their
+constructor types. This is called **autowiring**. You still get to decide which
+implementation to use for an interface, how to supply settings and which objects to
+share. The examples below use the default `AutoResolvingContainer`, which wraps
+the PSR-11 `Container`.
 
 ## Autowiring without registration
 
@@ -127,11 +130,16 @@ Registering a key such as `'prefix'` does not inject a `$prefix` constructor par
     The same rule also accepts mistakes. For a class with a required `int $timeout`, the
     misspelled `make(ApiClient::class, ['tiemout' => 5])` still sets `$timeout` to 5. Check
     parameter names when you pass values by name.
+
 Configure such values through `make()` parameters or a factory. Union and intersection
 types are not autowired; supply an explicit value when no default or nullable fallback exists.
 Circular constructor dependencies throw `ContainerException`.
 
 ## Instance lifetime
+
+If you've ever replaced a service and wondered why an existing object still uses
+the original, [When services are shared](deep-dive/service-lifetimes.md) walks
+through that situation with a short script you can run in your application.
 
 By default each `make()` creates a new object, including unregistered concrete dependencies.
 Registered dependencies are shared through `get()`.

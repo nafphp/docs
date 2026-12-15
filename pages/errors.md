@@ -4,15 +4,22 @@ title: Errors and aborting
 
 # Errors and aborting
 
-An unknown route, a thrown exception or `abort()` reaches the error-handling path.
-The default response uses the exception's callable `getStatusCode()` when it returns an
-integer from 400 to 599, otherwise 500 (Framework 0.2.14+).
+When a visitor asks for a product that doesn't exist, the route may match perfectly.
+Your application only knows the product is missing after looking it up. Calling
+`abort(404)` at that point lets NAF handle the error in the same way as an unknown
+URL. An API can also [return its own JSON error](#json-errors-for-an-api).
 
-With Framework **0.2.12+**, an unsupported method on a known path throws
-`Naf\Exceptions\MethodNotAllowedException` and produces 405 with `Allow`.
-`getAllowedMethods()` returns the allowed method names. The normal error path retains
-`Allow` when an exception listener returns a custom 405 response, including JSON.
-An unknown path remains 404; see [Routing](routing.md).
+If a URL works with one method but fails with another, check the status first.
+
+- **404** can mean that the path is unknown or that the handler couldn't find the resource.
+- **405** means the router recognised the path but doesn't accept this method.
+  With Framework 0.2.12+, `MethodNotAllowedException::getAllowedMethods()` lists
+  the alternatives. The normal error path keeps the `Allow` header even when
+  an exception listener returns a custom JSON response.
+
+For other exceptions, the default response uses a callable `getStatusCode()` when
+it returns an integer from 400 to 599. Otherwise the response is 500 (Framework
+0.2.14+). See [Routing](routing.md#http-methods-and-status-codes) for method handling.
 
 ## Abort a request
 
@@ -70,8 +77,9 @@ is included only in `dev`.
 Both pages answer an exception thrown by a route handler with status 500. The diagnostic
 page shows file paths and source code, which is why it must never reach production.
 
-Placing `app/views/errors/404.phtml` in your application **does not automatically override**
-the core error handler. To customize an error, return a response from the `exception` event.
+To use your own `app/views/errors/404.phtml`, return a response from the `exception`
+event. The core error handler uses its own templates, so adding a view alone leaves
+the default page unchanged.
 
 ## Customize an HTTP error
 

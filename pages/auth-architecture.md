@@ -6,9 +6,10 @@ requires:
 
 # Authentication architecture { #why-auth-has-this-shape }
 
-Auth separates credential verification, identity loading, authorization and persistence.
-[Authentication](auth.md) explains usage; this chapter describes how its services cooperate
-and which guarantees depend on the application provider.
+What happens if an administrator removes a permission while someone is signed in?
+The answer depends on what the session remembers and what the provider reloads.
+This chapter follows those responsibilities through Auth. For a working login,
+start with [Authentication and permissions](auth.md#quickstart).
 
 ## One implementation per question
 
@@ -36,18 +37,20 @@ through the container when it is registered by class name.
 
 ## Persistence
 
-`StateStoreInterface` reads, writes and clears exactly two values: the source name and the
-identifier. Never the model, never the grants.
+The state store (`StateStoreInterface`) reads, writes and clears the source name
+and identifier. Reloading the model on the next request lets current roles and
+permissions take effect while the session is still active.
 
-- Restoration reloads through `find()` and compares the returned identifier against the stored one,
-  so a provider that hands back somebody else cannot silently swap the person. A missing account,
-  an unregistered source or a malformed record clears the record instead of falling back.
-- That comparison lives in `load()`, and `restore()` calls it. The public method exists because
-  external logins and CLI tools need the same reload, and a second copy of the check is a second
-  place for it to drift. `load()` returns null where restoration would clear the record; deciding
-  what that means is the caller's job, so it touches no session state of its own.
-- `SessionStateStore` rotates the session ID on login and verifies that it actually changed. A
-  rotation that does not happen aborts the login rather than publishing a person onto the guest's ID.
+- During restoration, Auth calls `find()` and compares the returned identifier
+  with the stored one. If they differ, the request cannot adopt a different
+  identity. A missing account, an unregistered source or a malformed record also
+  clears the stored login.
+- `restore()` delegates that lookup to `load()`. External sign-ins and CLI tools
+  can use `load()` to run the same checks without modifying session state. It
+  returns `null` when restoration would clear the record.
+- `SessionStateStore` rotates the session ID on login and verifies that it
+  changed. If rotation fails, Auth stops the login to keep the signed-in
+  identity separate from the earlier guest session.
 - `SessionStateStore` receives its session through constructor injection. The bootstrap creates
   the store lazily when the manager needs persistence. No service starts a session in its constructor.
 - The manager factory prefers a custom `StateStoreInterface` binding, then honours `auth:session`:
@@ -55,8 +58,8 @@ identifier. Never the model, never the grants.
 
 ## Wiring
 
-`bootstrap.php` is the composition root. It registers `Auth`, `PasswordHasher`, `SessionStateStore`,
-`DatabaseProvider` and `OrmProvider` as lazy container factories. The manager factory visibly calls
+The plugin's `bootstrap.php` registers `Auth`, `PasswordHasher`, `SessionStateStore`,
+`DatabaseProvider` and `OrmProvider` as lazy container factories. The manager factory calls
 `addProvider()` for `auth:providers` and `policy()` for `auth:policies`. No source is enabled by default.
 Custom bindings take precedence. `auth()` only gets the manager; it never registers services.
 

@@ -19,8 +19,8 @@ directly. You do not need to complete every scenario or install every listed pac
 | A small public website | Two HTML pages, a shared layout, CSS and an escaped greeting | `naf/framework`, `naf/view` | [Small website](small-website.md) |
 | A public JSON API without storage | Product list and detail endpoints, bounded input and JSON errors | `naf/framework` | [JSON API without a database](simple-json-api.md) |
 | A website that accepts messages | Validated form, CSRF protection, a local mail outbox and a success redirect | Starter, then `naf/mail` | [Contact form](contact-form.md) |
-| An account area | Login, protected page, session and CSRF-protected logout | Starter, then `naf/auth` | [Login form](login-form.md) and its account setup |
-| A JSON API that stores records | Article CRUD, SQLite, migrations and prepared statements | `naf/framework`, `naf/database`, `naf/cli` | [JSON API with a database](json-api.md) |
+| An account area | Login, protected page, session and CSRF-protected logout | Starter, then `naf/auth` and `naf/orm` for the demo accounts | [Login form](login-form.md) and its account setup |
+| A JSON API that stores records | List, create, read and delete articles with SQLite and migrations | `naf/framework`, `naf/database`, `naf/cli` | [JSON API with a database](json-api.md) |
 | Work outside the HTTP request | A queued job or a scheduled task, executed by a worker | `naf/queue`, optionally `naf/schedule` | [Queues](../queues.md), [Scheduling](../scheduling.md) |
 | A command-line tool | A registered command with arguments and an exit status | `naf/framework`, `naf/cli` | [Console commands](../console.md) |
 

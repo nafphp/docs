@@ -6,14 +6,15 @@ requires:
 
 # Views and templates
 
-`naf/view` renders PHP templates, layouts and named blocks. `render()` creates an HTML
-response; `view()` returns an HTML string. Templates use `.phtml` files and ordinary PHP.
-The package also provides asset collection and explicit HTML escaping.
+When a controller has the data for a page, `render()` lets it hand the HTML to a
+PHP template and return the result as a response. If you need a piece of HTML
+inside another page or an email, `view()` renders the same template to a string.
+Both helpers come from `naf/view`.
 
-Start with a bootstrapped [application](first-app.md). Create templates under `app/views/`.
-Application templates can override plugin templates at the same relative path.
-The complete files below use the starter's bootstrap. Try them in a disposable application:
-the first route file replaces its demonstration routes.
+The [starter](first-app.md) already includes View. The first example replaces
+`app/routes.php`, so try it in a copy if you want to keep your current routes.
+We'll start with one template in `app/views/` and then use partials, layout blocks
+and assets to share pieces between pages.
 
 ## Render a template { #rendering-one }
 
@@ -197,6 +198,10 @@ the same way.
 
 ## Escaping
 
+In the greeting example the browser shows `Ada & friends` while the source
+contains `Ada &amp; friends`. That's what we want when a name contains characters
+that also mean something in HTML. Apply `s()` where the value enters the template.
+
 ```html+php
 <?php use function Naf\View\s; ?>
 
@@ -230,7 +235,9 @@ allow uploads to replace them.
 
 ## Layouts and blocks
 
-A view names its layout and fills the blocks the layout leaves open.
+Once several pages share navigation and a document head, a layout gives you one
+place to edit them. Each view chooses the layout and fills named blocks with the
+parts that vary, such as the page title and content.
 Replace `app/views/hello.phtml` with this complete version, reusing the greeting partial:
 
 ```html+php title="app/views/hello.phtml"

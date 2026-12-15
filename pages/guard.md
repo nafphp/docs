@@ -4,9 +4,13 @@ title: Guard
 
 # Guard
 
-The guard is a registry of small validation functions. Core rules cover paths, HTML output and
-simple blocklists; plugins can add rules of their own, such as `csrf` (`naf/form`) and
-`rateLimit` (`naf/rate-limit`).
+Checking a template name and escaping a value for HTML are different tasks.
+NAF makes both available through `guard()`, a registry of small functions.
+Choose the rule that fits where the value will be used. For form field rules
+such as `required` and `email`, see [Forms and validation](forms.md).
+
+The core also provides blocklists. Plugins can register rules with the same
+registry, including `csrf` from Form and `rateLimit` from Rate Limit.
 
 ```php-inline
 use function Naf\guard;
@@ -60,7 +64,8 @@ except GET, HEAD and OPTIONS since Form 0.2.3), header support and named-route e
 
 `ipBlacklist($ip, $list = [])` and `userAgentBlacklist($userAgent, $list = [])` throw
 `InvalidArgumentException` when the value is in the list and return `true` otherwise. The
-comparison is exact. NAF does not call them for you; call them where you want the check:
+comparison is exact. They run when your code invokes them, so place the check
+before the operation you want it to cover.
 
 ```php-inline
 use function Naf\guard;

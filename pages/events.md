@@ -4,7 +4,13 @@ title: Events
 
 # Events
 
-Listeners are callables registered during bootstrap. Custom events can carry any payload:
+Suppose you want a log entry each time a product is created. The code that saves
+the product knows when the operation has succeeded. You can let it announce that
+event and give a separate function the job of writing the log entry.
+
+The function is an event **listener**. Register it with `listen()` during bootstrap.
+Then call `dispatch()` where the application has created the product. The example
+below shows the two calls together so you can see how `$product` reaches the listener.
 
 ```php-inline
 use function Naf\{event, log};
@@ -17,8 +23,9 @@ event()->listen('product.created', function (object $product) {
 event()->dispatch('product.created', $product);
 ```
 
-`listen($event, $listener, $priority = 0)` runs higher priorities first.
-`dispatch()` returns an array of listener results. Use closures or `[ListenerClass::class, 'handle']`;
+With `listen($event, $listener, $priority = 0)`, higher priorities run first.
+`dispatch()` returns an array of listener results. A listener can be a closure
+or a class method such as `[ListenerClass::class, 'handle']`.
 For a class listener, Framework **0.2.15+** first looks for a service registered under
 the listener class. Dispatch uses that service when present, so the same instance can
 handle multiple events. Otherwise the default container constructs the listener and
@@ -26,9 +33,9 @@ resolves its constructor dependencies.
 
 ## A complete custom event flow
 
-An event connects application work to optional reactions. The code doing the work must
-dispatch it; registering a listener alone never causes it to run. This example records an
-import result without a database or external delivery.
+An import gives us a reason to register two listeners. One records how many rows
+were imported, while the other prints a summary for the person running the command.
+You can try both reactions without setting up a database or an external service.
 
 Start from [Your first application](first-app.md). Add these complete files, then run
 `composer dump-autoload` and `php bin/events-demo.php` from the project root.

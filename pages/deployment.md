@@ -4,9 +4,13 @@ title: Deploying applications
 
 # Deploying applications
 
-Deploy a tested application with its committed `composer.lock`, production configuration and
-persistent runtime storage. Serve only `public/`. Use a production web server and supported
-PHP runtime; PHP's development server is intended for local use.
+The application you tested locally should reach production with the same
+dependency versions. Commit `composer.lock` with the release, then supply
+production configuration and persistent storage on the target host.
+
+Point your production web server at `public/` so it can serve the entry point
+and static assets while the rest of the project stays private. Keep PHP's
+development server for local use.
 
 ## Install a tested release
 

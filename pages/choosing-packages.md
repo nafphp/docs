@@ -4,11 +4,15 @@ title: Choosing packages
 
 # Choosing packages { #what-do-i-actually-need }
 
-Choose packages by the capabilities your application needs. Composer installs required
-dependencies automatically; suggested packages are optional and must be installed explicitly.
-The commands below extend an existing Composer project; they do not create its bootstrap,
-routes or configuration. To start a project, see [Installation](install.md) or pick a
-complete [application scenario](recipes/index.md).
+If you installed `naf/app`, you can already serve HTML, return JSON and validate a
+form. The starter includes `naf/framework`, `naf/view`, `naf/form` and `naf/session`.
+A contact page is a useful example. You can display it and check the submitted fields
+with those packages. When you're ready to send the message, add [Mail](mail.md).
+
+The commands here extend an existing Composer project. Composer installs required
+dependencies for you. Packages listed as suggestions are optional. If you also need
+the bootstrap, routes and configuration, start with [Installation](install.md) or
+choose a [worked example](recipes/index.md).
 
 ## Package selection { #the-short-version }
 
@@ -38,11 +42,8 @@ complete [application scenario](recipes/index.md).
 | MCP tools | `naf/mcp` | — | Tools and scoped tokens | [MCP](mcp.md) |
 | Alexa+ MCP server | `naf/alexa` | `naf/mcp`, `naf/oauth-server`, `naf/database`, `naf/cli` | Public HTTPS, OAuth database, separate clients and Amazon CLI access | [Alexa+](alexa.md) |
 
-The starter (`composer create-project naf/app`) already includes `naf/framework`, `naf/view`,
-`naf/form` and `naf/session`. The [package overview](packages.md) lists published versions
-and complete dependency relationships.
-
-The sections below add the decisions behind the most common choices.
+The [package overview](packages.md) lists published versions and dependencies.
+The examples below explain when you might want each combination.
 
 ## Webhooks and HTTP services { #one-endpoint-that-answers }
 
@@ -65,7 +66,7 @@ composer require naf/view naf/form
 
 The starter already includes these packages. View renders PHP templates; Form validates input
 and checks CSRF tokens for every method except GET, HEAD and OPTIONS (Form 0.2.3+).
-Starter 0.2.4+ locks Form 0.2.4, so a fresh installation already has this behavior. In an
+Starters from 0.2.4 onwards include Form 0.2.4 or newer. In an
 older project, run `composer require 'naf/form:^0.2.4'`. Form installs Session for token storage.
 The `memory()` helper reads the current request; it does not preserve input across redirects.
 
@@ -101,7 +102,9 @@ ORM, which includes Database:
 composer require naf/orm
 ```
 
-ORM adds entity mapping and repositories. Neither package creates the application's schema.
+If you already have SQL queries, Database lets you keep them. ORM is useful when several
+parts of the application need to load and save the same PHP objects through repositories.
+With either choice, you define the schema.
 See [Database](database.md) and [ORM](orm.md).
 
 ## User accounts { #people-with-accounts }
@@ -110,9 +113,11 @@ See [Database](database.md) and [ORM](orm.md).
 composer require naf/auth naf/orm naf/session
 ```
 
-This combination supports the documented database-backed browser login. Auth itself requires
-only the core and can use a PDO, ORM, LDAP or application-defined provider. The provider
-verifies credentials and reloads identities; sessions retain verified logins between requests.
+These packages cover the database-backed browser login. If you started with
+`naf/app`, Form already includes Session, so you only need to add Auth and ORM.
+Auth itself requires only the core and can use a PDO, ORM, LDAP or custom provider.
+The provider verifies credentials and reloads identities. The session remembers
+which account to load on the next request.
 Registration and account recovery remain application responsibilities.
 
 Follow [Authentication](auth.md#quickstart) and the [login form](recipes/login-form.md).
@@ -124,13 +129,15 @@ Add [RBAC](rbac.md) when administrators need to edit stored roles and grants.
 composer require naf/queue
 ```
 
-Requests enqueue jobs; a running worker executes them. For cron schedules, install:
+For example, a signup handler can queue a welcome message so the visitor can continue
+while a worker handles delivery. For work due at a particular time, install Schedule.
 
 ```bash
 composer require naf/schedule
 ```
 
-Schedule includes Queue and CLI. Run both a ticker and worker. See [Queues](queues.md) for
+Schedule includes Queue and CLI. The ticker decides which jobs are due and adds them
+to the queue. A worker picks them up, so both processes need to be running. See [Queues](queues.md) for
 failures and delivery guarantees, and [Scheduling](scheduling.md) for missed and repeated runs.
 
 ## External sign-in { #sign-in-with-google }

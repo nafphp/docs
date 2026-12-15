@@ -6,13 +6,21 @@ requires:
 
 # Database
 
-`naf/database` provides a configured PDO connection and a migration runner. You can use PDO directly or inject a small wrapper for prepared queries. The optional [ORM](orm.md) adds
-entity mapping and repositories.
+If you're comfortable writing SQL, you can keep using PDO in a NAF application.
+`naf/database` takes care of opening the connection from your configuration and
+tracking schema changes through migrations. You can also use its query helpers
+or add [ORM](orm.md) when you'd like to work with model objects.
 
-Configure a connection in `app/config.php` and enable the PDO driver for your database.
-Migration commands additionally require `naf/cli`.
+Starting with an empty database? The [SQLite tutorial](recipes/json-api.md#configure-the-database)
+takes you from a connection setting to a table and your first saved article.
+To use the examples below with your own schema, enable the matching PDO driver
+and [configure a connection](#configuration) in `app/config.php`. The migration
+commands also need `naf/cli`.
 
 ## Getting the connection
+
+If you already have a `users` table, the following query returns its rows as
+associative arrays. The plugin uses the schema you provide.
 
 ```php-inline
 use function Naf\Database\database;
@@ -20,10 +28,9 @@ use function Naf\Database\database;
 $rows = database()->query('SELECT * FROM users')->fetchAll();
 ```
 
-`database()` returns the configured `PDO` connection. Its query and transaction APIs are
-standard PDO methods.
-
-It is typed `?PDO` and returns `null` when database configuration is absent.
+The helper returns your configured `PDO` connection, so you can use the usual
+query and transaction methods. Its return type is `?PDO`. If the result is `null`,
+check that your configuration includes a `database` section.
 
 Since `naf/database` 0.2.4, the plugin also registers the configured connection as
 `PDO::class` in the container for constructor injection. Resolving that binding without
@@ -79,12 +86,14 @@ allow-list dynamic table/column names; identifiers cannot be parameterized.
     portable to native MySQL prepares. For example, use `:sender` and `:recipient` rather
     than using `:user` twice. See the [PDO prepare contract](https://www.php.net/manual/en/pdo.prepare.php).
 
-**Errors throw.** A failed query raises `PDOException` instead of returning `false`, so
-`if (!$stmt)` is a branch that never runs. Wrap what you want to handle and let the rest
-reach the error handler.
+**A failed query raises `PDOException`.** If the application can recover, catch
+the exception where you have enough context to decide what to do. Otherwise,
+let the [error handler](errors.md) handle it. Checking `if (!$stmt)` after a
+failed query won't catch an exception.
 
-**Rows arrive as associative arrays.** No `PDO::FETCH_ASSOC` on every call, and no numeric
-duplicates of every column.
+**Rows use column names as keys.** With the default fetch mode you can read
+`$user['name']` directly when a row exists, without repeating `PDO::FETCH_ASSOC`
+on each query.
 
 ```php-inline
 $stmt = database()->prepare('SELECT * FROM users WHERE id = :id');
@@ -100,14 +109,14 @@ $stmt->execute(['email' => $email]);
 $user = $stmt->fetch();
 ```
 
-Named placeholders or `?` — PDO accepts both, but not mixed in one statement. Bind values through prepared statements so user input is not concatenated into SQL.
-Placeholders represent values, not table names or SQL syntax; allow-list dynamic identifiers.
+Here `:email` marks the place for a value. Supplying the address through
+`execute()` keeps it separate from the SQL instructions, even if the address
+contains a quote. Use either named placeholders or positional `?` placeholders
+throughout one statement.
 
-Do not interpolate untrusted values into a query:
-
-```php-inline
-database()->query("SELECT * FROM users WHERE email = '$email'");   // no
-```
+Table names and sort directions are part of the SQL itself. If a visitor can
+choose a sort order, map that choice to a fixed list of allowed columns and
+directions in your application.
 
 ## Transactions
 
@@ -133,7 +142,8 @@ not enforce those business rules.
 
 ## Migrations
 
-A migration is a class with `up()` and `down()` methods that receive the PDO connection.
+A migration records a schema change so another installation can apply the
+same change. Its `up()` and `down()` methods receive the PDO connection.
 Application migrations may live in `app/Migrations` or `src/Migrations`; both directories
 are discovered when present. The commands require the optional CLI package:
 

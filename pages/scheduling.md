@@ -6,14 +6,20 @@ requires:
 
 # Scheduled jobs
 
-`naf/schedule` checks cron expressions and enqueues due jobs. A queue worker executes them.
-The package installs Queue and CLI. Run a ticker and worker with the same application
-configuration and queue storage.
+For a report due every morning, two things need to happen. A process called
+the **ticker** checks the cron expression and puts a job on the queue when the
+report is due. A [worker](queues.md) then runs the job. The scheduled time
+determines when the job becomes eligible. A busy worker may start it later.
+
+`naf/schedule` installs Queue and CLI. Run the ticker and worker with the same
+application configuration and queue storage so the worker can find the jobs
+the ticker creates.
 
 ## A scheduled job
 
 Start from [Your first application](first-app.md), install Schedule, and create the following
-job. It writes to worker output every minute so setup can be verified without external effects.
+job. It is due every minute and prints a message when the worker runs it,
+so you can verify the setup without sending anything.
 
 ```php title="app/Jobs/RecordHeartbeat.php"
 <?php

@@ -4,12 +4,17 @@ title: Plugins
 
 # Plugins
 
-A NAF plugin is an installed Composer package of type `naf-plugin`. NAF discovers it through
-Composer's installed-package metadata and loads its conventional resources. A cloned sibling
-directory is not an installation; declare dependencies in the consuming application's manifest.
+When several applications need the same routes, helpers or services, a plugin
+lets you package them together. The example here builds a plugin that contributes
+a greeting route. If you only need a PHP library, you can also
+[use it directly](external-libraries.md).
 
-See [Application lifecycle](lifecycle.md) for when plugin boot occurs. [Choosing packages](choosing-packages.md)
-helps select existing plugins before writing a new one.
+A NAF plugin is a Composer package of type `naf-plugin`. NAF reads Composer's
+installed-package metadata to find it. That explains why a local checkout beside
+the application still needs an entry in the consuming project's Composer setup.
+
+See [Choosing packages](choosing-packages.md) for available plugins and
+[Application lifecycle](lifecycle.md) for when they load.
 
 ## Plugin discovery <span id="automatic-discovery"></span>
 

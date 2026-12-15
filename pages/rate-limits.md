@@ -6,12 +6,14 @@ requires:
 
 # Rate limits
 
-`naf/rate-limit` counts attempts in a database using fixed time windows. Call it explicitly
-before a protected operation such as login, verification mail or export. It returns a decision;
-your handler decides whether to continue or return HTTP 429.
+Suppose an account can start ten exports per minute. Call the limiter before
+starting each export so your handler can return HTTP 429 when the allowance
+is used up. Choosing the account ID as part of the key lets each account have
+its own allowance.
 
-Configure a PDO connection and install the limiter table before using the guard. Installing
-the plugin alone does not intercept requests.
+`naf/rate-limit` counts attempts in fixed time windows. Configure a PDO connection
+and install the limiter table before using the guard. The check runs where you
+call it, so you can choose separate limits for login, verification mail and exports.
 
 ## Check a limit { #asking }
 

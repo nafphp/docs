@@ -6,10 +6,10 @@ requires:
 
 # LDAP authentication { #signing-in-against-a-directory }
 
-`naf/auth-ldap` verifies credentials against an LDAP directory through the existing Auth
-provider contract. The application maps a verified directory entry to its own local identity.
-Use it when an organization manages credentials in a directory but application accounts and
-permissions remain local.
+An organisation may keep passwords in a directory while each application
+manages its own accounts and permissions. With `naf/auth-ldap`, the directory
+verifies the credentials and a link identifies the corresponding local account.
+You can keep the same [Auth](auth.md) checks in your controllers.
 
 ## How it fits
 

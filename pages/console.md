@@ -7,9 +7,12 @@ requires:
 
 # Console commands
 
-`naf/cli` runs named commands inside the application's bootstrapped environment. Commands
-can use configured services, plugins and logging for imports, maintenance and workers.
-Run the examples from the application root unless another directory is specified.
+A console command can use the same services, configuration and logger as your
+web application. For an import, for example, the command can read the filename
+and report progress while an existing service handles the records.
+
+The example below adds a command called `hello:say` with `naf/cli`. Run the
+commands from the project root unless a step specifies another directory.
 
 ## List and run commands { #running-one }
 
@@ -17,18 +20,16 @@ Run the examples from the application root unless another directory is specified
 vendor/bin/naf command:list
 ```
 
-In an application with `naf/cli` and the `hello:say` command from this chapter, the output
-looks like this:
+The list depends on which plugins and commands you've registered. After you
+[add the example command](#writing-one), you'll also see `hello:say` in the list.
 
 ```text
 --8<-- "output/command-list.txt"
 ```
 
-With no arguments at all, the binary prints the same list. Every installed plugin
-contributes its commands, so what you see depends on what you have installed.
-
-The binary works from any directory: it finds its autoloader through Composer rather than
-through the directory you happen to be standing in.
+Running `vendor/bin/naf` without arguments prints the same list. The executable
+locates the autoloader through Composer, so you can also invoke it from another
+directory using the appropriate path.
 
 With `naf/cli` 0.2.3+, an application can install a root-level shortcut. From the directory
 containing its `composer.json`, run:

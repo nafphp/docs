@@ -4,9 +4,14 @@ title: Controllers
 
 # Controllers
 
-A controller handles a matched request: it checks input, calls application logic and returns
-a response. In NAF, the handler can be an ordinary class method or a closure returning
-`Psr\Http\Message\ResponseInterface`. No base controller is required.
+A controller is a good place to decide how an HTTP request should be answered.
+For example, a product page might return a validation error, a missing-product
+response or the product itself. The code that looks up the product can then serve
+other callers, including a console command.
+
+In NAF, you can start with a closure or an ordinary class method. Both return
+`Psr\Http\Message\ResponseInterface`. You can group related actions in a class
+without extending a framework controller.
 
 The examples assume the bootstrap from [Your first application](first-app.md) and the
 starter's Composer mapping of `App\` to `app/`. Use a disposable project: the complete
@@ -213,16 +218,19 @@ route()->add('GET', '/products/{id}', [ProductController::class, 'show'], 'produ
 
 `GET /products` lists two products, `/products/notebook` returns one, `/products/missing`
 returns JSON with status 404, and `/products/INVALID` returns JSON with status 400.
-The default `AutoResolvingContainer` builds both classes without a `set()` registration
-because they are concrete and their constructors can be resolved.
+Notice the two sources of input to `ProductController`. The constructor asks for
+`ProductService`, which the default container can build because it's a concrete class
+with no further requirements. The `show()` method receives `$id` from the URL.
+The controller can use the same lookup code for every product while the ID varies
+with each request.
 
 Bind required interfaces to implementations in `bootstrap.php`. For dependencies needing
 scalar configuration or custom setup, register a factory under the dependency's class or
 interface name. Scalar constructor parameters are not looked up by name in the container.
 
-Injection is into the constructor; action method arguments still come from route parameters.
-See [Dependency Injection](dependency-injection.md) for resolution rules and the difference
-between `get()` and `make()`.
+See [Dependency injection](dependency-injection.md) for resolution rules. If two
+controllers need the same instance, [When services are shared](deep-dive/service-lifetimes.md)
+shows which object a constructor receives and why.
 
 ## Returning responses
 
