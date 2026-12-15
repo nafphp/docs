@@ -4,9 +4,10 @@ title: Serving files
 
 # Serving files { #file-downloads }
 
-Return a PSR-7 response with a stream body to serve a file. Set its content type and disposition
-explicitly. The core emitter reads the stream in chunks, so the application does not need to
-load the complete file into a string.
+When a download depends on who is signed in, a controller gives you a place to
+check access before opening the file. You can then return a PSR-7 response with
+a stream body and set the content type and disposition explicitly. NAF reads
+the stream in chunks, so even a large download can avoid a full copy in memory.
 
 The following example starts from [Your first application](first-app.md) and exposes one
 application-owned text file publicly. For private files, perform authorization before opening

@@ -4,10 +4,19 @@ title: Requests and responses
 
 # Requests and responses
 
-NAF exposes a PSR-7 server request and expects a PSR-7 response from every handler.
-Import helpers in each PHP file that uses them.
+In a controller, you usually need a few pieces of the request and a way to send a
+result back. For example, an order screen might read a page number from the URL,
+accept changes from a form and redirect after saving.
+
+Use [`param()`](#combined-request-parameters) when you know which fields you need.
+Reach for `request()` when the method, headers or raw body affect how you interpret
+them. The request and the [response](#responses) you return are PSR-7 objects, so
+you can pass them to other libraries that use the same interfaces. Import the
+helpers in each file where you use them.
 
 ## Read the request
+
+Here are the parts of a request you can inspect inside an action.
 
 ```php-inline
 use function Naf\request;
@@ -196,6 +205,13 @@ See [Views and templates](views.md).
 
 ## Redirect and refresh
 
+After a successful form submission, a redirect gives the browser a new page to
+reload. The destination gets a fresh request. Use a session flash message if
+you want a confirmation to appear there once. [What survives a redirect](deep-dive/redirects.md)
+follows both requests through the same contact form.
+
+Choose one of these return statements for your action.
+
 ```php-inline
 use function Naf\{redirect, refresh};
 
@@ -212,19 +228,22 @@ use Nyholm\Psr7\Response;
 return new Response(202, ['Content-Type' => 'text/plain'], 'Accepted');
 ```
 
-PSR-7 methods such as `withStatus()` and `withHeader()` return a new object. Return or assign
-that new response. See [Events](events.md#change-a-response) for response-header listeners.
+PSR-7 methods such as `withStatus()` and `withHeader()` return a new response.
+If a header seems to disappear, check which response your method returns. The
+original still has its original headers. See [Events](events.md#change-a-response) for response-header listeners.
 
 ## Logging
 
 ```php-inline
 use function Naf\log;
 
-log()->info('Import finished', ['count' => 12]);
+log()->info('Imported {count} records', ['count' => 12]);
 ```
 
 The default PSR-3 logger writes to `logs/app.log` under the application root. The directory
-must be writable. `log()` is the NAF helper; there is no `logger()` helper.
+must be writable. The default logger inserts a context value where it sees a
+matching placeholder such as `{count}`. See [Logging](troubleshooting.md#logging)
+for more on what appears in the log.
 
 ## Redirects on the PHP development server
 

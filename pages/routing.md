@@ -4,11 +4,20 @@ title: Routing
 
 # Routing
 
-Define routes in `app/routes.php`. Each maps an HTTP method and path to a callable returning
-a PSR-7 response. Use a unique name for every route: a second unnamed route throws, and
-reusing a name replaces the earlier registration.
+Routes in `app/routes.php` connect incoming requests to your PHP code. Giving a
+route a name also lets you build links to it from templates and controllers. If
+you change its path later, those links follow the new path automatically.
 
 ## Defining routes
+
+Here are two registrations for an application with the
+[home controller](first-app.md#write-the-controller). The home page has its own
+controller method. The response to `/ping` fits in a closure. Both return PSR-7
+responses, so you can move a closure into a class later without changing its URL.
+
+If you're trying this in the first application, keep both existing routes.
+Add `response` to the function imports and copy just the `/ping` registration.
+The home page still uses the `hello` route to generate its link.
 
 ```php-inline
 use App\Controllers\HomeController;
@@ -18,26 +27,9 @@ route()->add('GET', '/', [HomeController::class, 'index'], 'home');
 route()->add('GET', '/ping', fn() => response('Pong!'), 'ping');
 ```
 
-The route name is the fourth argument. By convention, write methods in uppercase.
-Framework **0.2.15+** normalizes methods on registration, so `get` also matches GET
-requests. A literal route such as `/ping` also requires an exact ending. A trailing newline prevents a match.
-
-With Framework **0.2.12+**, an explicit matching HEAD route takes precedence; otherwise HEAD
-uses the first matching GET route and sends its metadata without content. GET handlers can
-therefore also run for HEAD; keep them free of write side effects.
-
-Explicit OPTIONS routes run normally. Without one, OPTIONS for a known path returns 204
-and `Allow` without invoking a controller. This does not configure CORS; applications
-configure their own cross-origin policy.
-
-Known paths requested with an unsupported method return 405 and `Allow`; unknown paths
-return 404. `Allow` includes implicit HEAD for GET and automatic OPTIONS.
-
-??? note "Framework 0.2.10 and older"
-
-    Each method needs its own matching registration. GET does not automatically provide
-    HEAD or OPTIONS, and an unsupported method returns 404. The current starter's lock may
-    still contain an older framework; see [updating the framework](compatibility.md#upgrading-to-framework-0212).
+The fourth argument is the route name. Give each route a distinct name so you can
+refer to it unambiguously. Once a route is registered, adding another without a
+name raises `LogicException`.
 
 `route()->remove('name')` removes a registration and returns whether one existed. Registering
 a route under an existing name replaces it in its original position.
@@ -54,12 +46,14 @@ route()->add('GET', '/users/{id}', function (string $id) {
 }, 'users.show');
 ```
 
-**Parameter names must match the placeholders.** The dispatcher passes a named array:
-`{id}` must reach `$id`, not `$userId`. The same rule applies to controller methods.
-Values are URL path segments represented as strings; validate or convert them as needed.
+For `GET /users/42`, NAF passes `'42'` as a named argument called `id`. That's why
+`{id}` and `$id` need to agree. If you prefer `$userId`, use `{userId}` in the
+path as well. This works the same way for [controller methods](controllers.md#route-parameters).
+The value is a string, so check the format your application expects before using it.
 
-Routes are matched in registration order. Put a literal route such as `/users/new` before
-`/users/{id}` if both exist. Literal characters outside placeholders are escaped for matching.
+Registration order matters. If `/users/new` opens a form, put it before `/users/{id}`.
+Otherwise the first matching route will treat `new` as an ID. Characters outside
+placeholders match literally.
 
 ## Generate a URL
 
@@ -68,6 +62,10 @@ use function Naf\route;
 
 $url = route('users.show', ['id' => 42]); // /users/42
 ```
+
+Here `users.show` connects a link to the registration above. For an example that
+traces both directions and the effects of renaming a path, see
+[How named routes work](deep-dive/named-routes.md).
 
 Pass every placeholder as a string or integer. Framework 0.2.12+ throws
 `InvalidArgumentException` for a missing or invalid value, identifying the route and parameter.
@@ -104,6 +102,31 @@ route()->active('users.show');                       // 'active' when it matches
 route()->active(['users.index', 'users.show']);      // any of several names
 route()->active('users.show', 'is-current');         // a custom class name
 ```
+
+## HTTP methods and status codes
+
+Examples use uppercase methods. Framework **0.2.15+** normalizes methods on
+registration, so `get` also matches GET requests. A literal route such as `/ping`
+requires an exact ending. Even a trailing newline prevents a match.
+
+With Framework **0.2.12+**, you can register HEAD and OPTIONS explicitly when
+you need custom behavior. Otherwise NAF uses these defaults.
+
+- **HEAD** runs the first matching GET handler and sends the response headers
+  without the body. Keep GET handlers free of writes, since a client checking
+  metadata can trigger the same code.
+- **OPTIONS** for a known path returns 204 with an `Allow` header without invoking
+  a controller. If another origin needs access, configure your CORS policy separately.
+
+A 404 means the path is unknown. A 405 means the path exists and the method
+is unsupported. Check the `Allow` header to see which methods the path accepts,
+including the implicit HEAD for GET and automatic OPTIONS.
+
+??? note "Framework 0.2.10 and older"
+
+    Each method needs its own matching registration. GET does not automatically provide
+    HEAD or OPTIONS, and an unsupported method returns 404. For older starter projects,
+    see [updating the framework](compatibility.md#upgrading-to-framework-0212).
 
 ## See what is registered
 

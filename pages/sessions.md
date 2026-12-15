@@ -6,12 +6,15 @@ requires:
 
 # Sessions
 
-`naf/session` stores data between HTTP requests and provides flash messages and session ID
-regeneration. Installing it starts a session during HTTP boot; startup is not deferred until
-the first write. CLI boot does not start a session automatically.
+A language preference should still be there on the next page. A confirmation
+after saving a profile should appear once. With `naf/session`, use a regular
+session value for the preference and a [flash message](#messages-that-should-appear-once)
+for the confirmation.
 
-The default storage is PHP's session handler. Configure shared storage for multiple servers.
-Form `memory()` values are separate: they come from the current request, not session storage.
+The starter already includes Session through Form. The plugin starts a session
+during HTTP boot, even before the first write. CLI boot leaves session startup
+to your code. PHP's session handler provides the default storage. If requests
+can reach different servers, make sure they can access the same session data.
 
 ## Reading and writing
 
@@ -51,13 +54,14 @@ $message = session()->getFlash('success', '');   // returns it and deletes it; '
 again. Read it once and put it in a variable — asking twice gives you the default the
 second time.
 
-A common flow is **POST → flash → redirect → GET → read**: after saving a form, set the
-message and return a redirect; the destination reads it once and escapes it with `s()`.
-Refreshing the destination then repeats only the GET and the message is gone. Flash data
-does not expire simply because another request happened: it remains until read or the
-session ends. See the complete [contact-form example](recipes/contact-form.md) for the
-controller, redirect and template together. `memory()` serves a different purpose: it reads
-input from the current request and cannot repopulate a form after a redirect.
+The [contact form](recipes/contact-form.md) saves a notice after a successful
+POST and redirects to a GET. The destination reads the notice once and escapes
+it with `s()`. Refreshing then repeats the GET, and the notice has already been
+read. An unrelated request that leaves the key alone won't consume it. Unread
+flash data stays available until the session ends.
+
+For a comparison with Form's `memory()`, which reads input from the current
+request, see [What survives a redirect](deep-dive/redirects.md).
 
 ## Regenerating the session id
 

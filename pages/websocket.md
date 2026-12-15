@@ -6,9 +6,13 @@ requires:
 
 # WebSocket notifications { #live-updates }
 
-`naf/websocket` provides a supervised PHP WebSocket server for application notifications.
-It uses PHP streams and runs as a separate process beside the HTTP application. Clients
-receive change notifications and fetch authorized data through the application's HTTP routes.
+When a colleague updates a record, a WebSocket notification can tell an open
+page to refresh it. The browser then requests the current data through your
+usual HTTP route, where the application can check what that person may see.
+
+`naf/websocket` runs a PHP server using streams in a separate process alongside
+your HTTP application. In production, supervise that process so it can restart
+if it stops.
 
 `naf/cli` is optional for publishing but required for `websocket:serve`. The server is disabled
 by default and needs a signing key. For local setup, generate a key with

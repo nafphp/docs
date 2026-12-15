@@ -6,13 +6,18 @@ requires:
 
 # MCP tools
 
-`naf/mcp` exposes explicitly registered tools over a stateless MCP Streamable HTTP endpoint.
-Tools are PHP classes with input schemas and handlers. Bearer tokens and tool scopes control access;
-handlers must still authorize the application data and operations they expose.
+How much space do the files in your reports directory use? In this example
+you'll expose that calculation as a tool through the Model Context Protocol
+(MCP). A client can then ask for the total without downloading the files.
 
-This guide requires `naf/mcp` 0.2.7+, PHP 8.3+ and `naf/framework` 0.2.8+.
-Start from a bootstrapped application. The default token store uses a file, not a database.
-The example below measures files in one application-owned reports directory.
+With `naf/mcp`, you describe each tool's input and write the handler in PHP.
+Only explicitly registered tools are exposed. A bearer token and its scopes
+determine which tools a caller may use. The handler still checks access to the
+particular data and operation.
+
+Use `naf/mcp` 0.2.7+, PHP 8.3+ and `naf/framework` 0.2.8+ in an existing
+application. The default token store uses a file, so you can try this example
+without configuring a database.
 
 ## The endpoint
 

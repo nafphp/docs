@@ -1,22 +1,25 @@
 ---
 title: Authentication and permissions
+install_instructions: inline
 requires:
   - naf/auth
 ---
 
 # Authentication and permissions
 
-`naf/auth` verifies credentials and checks roles, permissions and per-object policies. Your
-application supplies the identity model and account source. Built-in providers support ORM
-and PDO accounts; custom providers implement the same contract.
+You may already have a users table or a service that holds your accounts.
+`naf/auth` lets you keep that source and use the same permission checks in
+your controllers. The connection between the two is a **provider**. It verifies
+credentials when someone signs in and loads the account again on later requests.
 
-For a working browser login, follow the quickstart and [login form](recipes/login-form.md).
-Session persistence requires `naf/session`; the core Auth package does not install a user
-schema or account registration flow.
+If you already have an account source, add Auth with `composer require naf/auth`
+and choose a provider below. For a new project, the [SQLite quickstart](#quickstart)
+installs everything you'll need for the [login form](recipes/login-form.md).
+It uses `naf/session` to keep people signed in.
 
-For administrator-editable roles and stored grants, install [RBAC](rbac.md) explicitly.
-Auth 0.2.3+ advertises it through Composer's optional suggestions. Your identity model still
-supplies `getRoles()` and `getPermissions()`; Auth keeps the same authentication contract.
+If administrators need to edit roles and grants, [RBAC](rbac.md) adds that
+capability. It is an optional Composer suggestion from Auth 0.2.3 onwards.
+Your identity model continues to provide `getRoles()` and `getPermissions()`.
 
 ## Responsibilities { #what-this-plugin-is }
 
@@ -25,9 +28,10 @@ Auth separates authentication and authorization:
 1. **Who is this?** — verify credentials, remember the person across requests.
 2. **What may they do?** — permissions, roles, and rules that depend on the object at hand.
 
-A provider verifies credentials and reloads accounts from their source. Built-in providers
-support `naf/orm` and PDO; other backends implement `ProviderInterface`. Account schemas and
-account lifecycle remain application responsibilities.
+For example, signing in establishes which editor is working on a site.
+Whether that editor can publish a particular article is a separate decision.
+You can use the built-in ORM or PDO provider, or implement `ProviderInterface`
+for another account source.
 
 ### Main services { #the-whole-picture }
 
@@ -47,33 +51,32 @@ sequenceDiagram
     P-->>A: fresh user model, or null
 ```
 
-You own the provider and the user model. The session stores never more than the provider
-name and the identifier, for example `['provider' => 'database', 'identifier' => '42']`.
-Permission checks then ask the freshly loaded model for its roles and permissions.
+With session persistence, Auth saves the provider name and account identifier,
+for example `['provider' => 'database', 'identifier' => '42']`. The next request
+uses those values to load a fresh copy of the account.
 
-The integration has these responsibilities:
+| Part | How it helps |
+| --- | --- |
+| Your user model | Implements `IdentityInterface`. Calling `auth()->user()` gives you that model with your own methods. |
+| A provider | `OrmProvider`, `DatabaseProvider` or your custom provider verifies credentials and looks up the account by ID. |
+| `auth()` | Gives you the manager for login, logout and permission checks. |
+| The session store | Remembers the provider and ID between requests. |
 
-| Part | Who writes it | What it is |
-| --- | --- | --- |
-| **User model** | you | Any class of yours that implements `IdentityInterface`. `auth()->user()` hands it straight back. |
-| **Provider** | you, `OrmProvider`, or `DatabaseProvider` | Knows where accounts live: verify credentials, reload an account by identifier. |
-| **`auth()`** | this plugin | The one object you call. Signs people in and out and answers every permission question. |
-| **Store** | this plugin | Writes those two values into the `naf/session` session. Nothing else is persisted. |
-
-With session persistence, restoration reloads the identity through its provider on a new
-request. A missing or inactive account loses its login. Changed grants are obtained from the
-reloaded identity; demotion does not itself turn an otherwise active account into a guest.
+This matters when an administrator changes someone's access. A missing or
+inactive account loses its login. An active editor whose publishing permission
+was removed stays signed in, and the next request sees the updated permissions.
 
 ---
 
 ## Quickstart
 
-This example starts from [Your first application](first-app.md) and uses SQLite, so no
-separate database server is needed. Install the ORM and session integration explicitly.
-The example uses `naf/database` 0.2.4+, which `naf/orm` installs:
+Start from [Your first application](first-app.md). SQLite keeps the accounts
+in a local file, so you can try the example without setting up a database server.
+The ORM maps rows to your user model and brings in `naf/database` 0.2.4+.
+The starter already includes Session.
 
 ```bash
-composer require naf/auth naf/orm naf/session
+composer require naf/auth naf/orm
 mkdir -p app/Models bin storage
 ```
 
@@ -202,7 +205,7 @@ composer dump-autoload
 php bin/seed-demo.php
 ```
 
-Expect `Demo account ready.`. Continue with [A login form](recipes/login-form.md) to sign in
+Once you see `Demo account ready.`, continue with [A login form](recipes/login-form.md) to sign in
 as **demo** with **local-demo-password**, view a protected page and sign out.
 
 The source name is **`users`** when only `auth:users:model` is set. If your columns differ,
@@ -304,7 +307,7 @@ to reduce timing differences; this is not a guarantee of identical end-to-end re
 ```php-inline
 auth()->check();                // bool
 auth()->user();                 // your User, or null
-auth()->user()?->getUsername(); // your own methods, right there
+auth()->user()?->getUsername(); // A method on your user model
 auth()->id();                   // '42', or null
 auth()->can('posts.edit');      // bool — false for guests, no null check
 auth()->logout();
@@ -341,7 +344,8 @@ Your grants are read **once** per check, so a model that queries a database or a
 
 ## Require authentication and grants { #requiring-things-401-and-403 }
 
-In a controller, say what the route needs and let it throw:
+At the start of an action, choose the check that matches the access you need.
+If the check fails, the exception stops the action before it changes anything.
 
 ```php-inline
 auth()->requireLogin();
@@ -349,9 +353,10 @@ auth()->requirePermission('posts.edit', 'posts.publish');   // all of them
 auth()->requireRole('admin');
 ```
 
-A guest raises `UnauthenticatedException` (401), a signed-in person without the grant raises
-`ForbiddenException` (403). Left alone, NAF renders its own 401 and 403 pages. Catch them when
-you want something else:
+For a guest, the check raises `UnauthenticatedException` (401). For a signed-in
+person without the required grant, it raises `ForbiddenException` (403). NAF
+provides error pages for both. If guests should see a login form instead, you
+can catch the exceptions in the controller.
 
 ```php-inline
 use Naf\Auth\Exceptions\{ForbiddenException, UnauthenticatedException};
@@ -365,8 +370,8 @@ try {
 }
 ```
 
-Every requirement implies a signed-in user, so `requirePermission(...$configured)` with an empty
-list asks for a login and nothing more. For "any of these", check and throw yourself:
+Even if `$configured` is empty, `requirePermission(...$configured)` still requires
+a login. When either of two permissions is enough, use `canAny()`.
 
 ```php-inline
 if (!auth()->canAny('posts.edit', 'posts.publish')) {
@@ -652,8 +657,9 @@ final class ApiUserProvider extends PasswordProvider
 }
 ```
 
-For tokens, OIDC or an LDAP bind there is no stored hash to compare, so implement
-`ProviderInterface` directly — `authenticate()` and `find()`, nothing else.
+When the credential check happens elsewhere, as with an LDAP bind, implement
+`ProviderInterface` directly. Use `authenticate()` for the initial verification
+and `find()` to reload an account later without asking for the password again.
 
 After another mechanism has verified an identity, adopt it explicitly:
 

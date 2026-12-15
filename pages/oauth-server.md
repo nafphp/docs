@@ -6,9 +6,13 @@ requires:
 
 # OAuth authorization server { #being-the-provider }
 
-`naf/oauth-server` provides an OAuth 2.0 authorization server and OpenID Connect provider
-using existing NAF Auth accounts. Other applications can obtain access tokens and, with the
-`openid` scope, verify user identities.
+If another application needs access to your API on a user's behalf, you can
+issue access tokens using your existing NAF Auth accounts. With `naf/oauth-server`
+you choose the clients and permissions they can request. OpenID Connect also
+lets those clients verify who signed in when they request the `openid` scope.
+
+For the other direction, where your own application offers sign-in through a
+provider such as Google, see [OAuth client](oauth-client.md).
 
 This guide requires `naf/oauth-server` 0.2.6+ and PHP 8.3+.
 
@@ -348,25 +352,27 @@ recent reauthentication.
 
 ## Consent screen { #the-consent-screen }
 
-Shipped, and overridden by putting your own `oauth/consent.phtml` in the application's view
-directory. Nothing in the central configuration has to change for that.
+The plugin includes a consent screen. To adapt it to your site, put
+`oauth/consent.phtml` in the application's view directory. The normal template
+lookup finds your version, so the central configuration can stay as it is.
 
-Its CSRF token belongs to the one request it was rendered for, derived from that request and
-keyed by the session. A single session-wide token cannot do that job: issuing the second one
-invalidates the first, so two consent screens open at once would break each other. This route is
-therefore exempt from the session-wide check and carries its own — it is not unprotected.
+Someone may open two consent screens in different tabs. Each form has its own
+CSRF token derived from the validated request and keyed by the session. That
+lets both tabs work independently. This route uses that dedicated check in
+place of the session-wide check.
 
-The browser is handed an opaque request id and nothing else — no client, no scope, no redirect
-URI. Consent is given for the request **the server validated**, and what comes back is only ever
-a key to look it up by. It is bound to the browser it was asked in and to the person who was
-asked: if somebody else signs in between the question and the answer, the request is void.
+The browser returns an opaque request ID. The server uses it to retrieve the
+client, scopes and redirect URI it already validated. The request is tied to
+both the browser and the signed-in person. If a different person signs in while
+the screen is open, the request becomes invalid.
 
 ---
 
 ## Signing keys
 
-One key signs; every key stays published until you say otherwise. That is what makes rotating
-safe:
+After a rotation, clients may still need to verify tokens issued with the previous
+key. The new key signs new tokens, and retired public keys stay available until
+you prune them.
 
 ```bash
 vendor/bin/naf oauth:keys:generate    # the new key signs from now on

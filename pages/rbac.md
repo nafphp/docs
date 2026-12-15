@@ -1,31 +1,44 @@
 ---
 title: Roles and permissions
+install_instructions: inline
 requires:
   - naf/rbac
 ---
 
 # Roles and permissions
 
-`naf/rbac` stores roles and grants in a database and provides administration fragments.
-Applications and plugins declare available permissions in code. The privilege policy controls
-which accounts can manage roles or grant access.
+An editor might be able to publish articles in one project and only read them
+in another. When administrators need to change those assignments, `naf/rbac`
+lets them manage roles and grants in a database. Your application and its plugins
+declare the available permissions. The privilege policy controls who can assign
+them, and the package includes fragments for the administration interface.
 
-Auth verifies an identity and asks what it may do. RBAC supplies editable roles and stored
-assignments for that identity; it does not replace the account provider or sign-in flow.
-Use Auth alone when application code can supply fixed grants. Add RBAC when administrators
-need to compose roles and assign them globally or within a project, team or tenant.
+If your roles are fixed in code, [Auth](auth.md) may already cover your needs.
+RBAC works alongside the existing account provider and login flow. It adds
+editable assignments, either global or scoped to a project, team or tenant.
 
-Install the package, configure a database, run its migrations and synchronize declared roles.
-The migration and synchronization commands also require `naf/cli`.
-
+Install RBAC along with the command-line tools for setting up the tables.
+Composer brings in Auth and Database as dependencies.
 
 ```bash
-composer require naf/cli
+composer require naf/rbac naf/cli
+```
+
+[Configure a database](database.md#configuration) before running the commands
+below. The migration creates the tables. The second command synchronizes the
+roles and permissions declared by the application and its plugins.
+
+```bash
 vendor/bin/naf db:migrate up
 vendor/bin/naf rbac:sync
 ```
 
-For MySQL 8.x, use `naf/rbac` 0.1.3+; older releases do not quote the `system` column.
+On a fresh starter you may see `0 declared role(s)`. The package supplies
+permissions, and your application decides which roles group them together.
+Run `vendor/bin/naf rbac:sync` again after adding the role in the next section.
+
+For MySQL 8.x, use `naf/rbac` 0.1.3+ because earlier releases leave the
+`system` column unquoted.
 
 ## Declaring what can be granted
 

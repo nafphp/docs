@@ -1,36 +1,176 @@
 ---
 title: Your first application
+install_instructions: inline
 requires:
   - naf/view
 ---
 
 # Your first application
 
-Build an HTML home page and a JSON endpoint in the NAF starter. By the end, `/` will display
-**Hello, World!** and `/hello/Ada` will return a JSON greeting. You will connect a route to a
-controller, pass data to a template and check both responses through HTTP.
+Give the starter a home page with a link to a JSON greeting. Both responses come
+from one controller, but each gets its name from a different place. The home page
+greets **World** using data you supply to a template. The JSON endpoint takes
+the name from the URL, so `/hello/Ada` greets **Ada**.
 
 ## Before you begin
 
-Complete [the starter installation](install.md#start-with-the-application-skeleton), then stop
-its development server with Ctrl+C. Work from the `nafphp-demo/` project root. The starter
-already includes `naf/view`; you can use it without another package installation.
+Start with a [fresh starter](install.md#start-with-the-application-skeleton).
+Stop the development server with Ctrl+C and work from `nafphp-demo/`. Everything
+you need, including `naf/view`, is already installed.
 
-This exercise replaces the starter's demonstration routes. Each titled code block is the
-complete contents of that file. Create missing directories and keep the capital **C** in
-`app/Controllers` so Composer can find the class on case-sensitive systems. Add all the files
-below before starting the server again.
+You'll replace `app/routes.php`, then add a controller and a template. Each titled
+block shows a complete file. Keep the starter's bootstrap and configuration for now.
+If you'd like to see how they fit together, there's a [walkthrough](#files-and-bootstrap)
+after the example.
 
 ??? info "Continuing with an older starter"
 
     The tutorial requires `naf/framework` **0.2.2 or newer** and `naf/form` **0.2.1 or newer**.
     Starters 0.2.2 and 0.2.3 already include compatible dependencies. For an older
     application, follow the [dependency update](install.md#starter-versions-and-updates)
-    before continuing. The later form recipes update `naf/form` to 0.2.3 themselves.
+    before continuing. The form recipes include their own upgrade instructions.
+
+## Register two named routes
+
+Replace the demo routes in `app/routes.php`. We're keeping both actions in the same
+class because they belong to the same feature. The route file can refer to that class
+before you've created it. NAF only needs to build the controller when a request matches.
+
+```php title="app/routes.php"
+<?php
+
+declare(strict_types=1);
+
+use App\Controllers\HomeController;
+
+use function Naf\route;
+
+route()->add('GET', '/', [HomeController::class, 'index'], 'home');
+route()->add('GET', '/hello/{name}', [HomeController::class, 'hello'], 'hello');
+```
+
+The greeting route uses `hello` in three places. The path is the address visitors
+see, the method is the PHP code NAF calls, and the final argument names the route
+so the template can link to it. Those names can vary independently.
+
+## Write the controller
+
+Create `app/Controllers/HomeController.php`. Composer maps `App\` to `app/` in
+the starter, so the capital **C** in `Controllers` matters on case-sensitive systems.
+
+```php title="app/Controllers/HomeController.php"
+<?php
+
+declare(strict_types=1);
+
+namespace App\Controllers;
+
+use Psr\Http\Message\ResponseInterface;
+
+use function Naf\json;
+use function Naf\View\render;
+
+final class HomeController
+{
+    public function index(): ResponseInterface
+    {
+        return render('home', ['name' => 'World']);
+    }
+
+    public function hello(string $name): ResponseInterface
+    {
+        return json(['hello' => $name]);
+    }
+}
+```
+
+Both methods return a response. `json()` encodes the array and sets the content type.
+`render()` fills a template with the values you pass in. Returning a response gives
+NAF the status, headers and body together, so it can apply any final header changes
+before sending the result.
+
+## Render the page
+
+Create `app/views/home.phtml`. The first argument to `render('home', …)` selects this
+file. The key `name` in the second argument becomes `$name` inside the template.
+
+```html+php title="app/views/home.phtml"
+<?php
+
+declare(strict_types=1);
+
+use function Naf\route;
+use function Naf\View\s;
+
+?>
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>My first NAF application</title>
+</head>
+<body>
+    <h1>Hello, <?= s($name) ?>!</h1>
+    <a href="<?= s(route('hello', ['name' => 'Ada'])) ?>">Try the JSON endpoint</a>
+</body>
+</html>
+```
+
+Notice where `Ada` comes from. The template supplies it when it builds the link,
+independently of the `World` passed to the heading. PHP templates use their own
+imports and leave escaping to you. Here `s()` escapes the dynamic text and the
+generated path for their places in HTML.
+
+## Run and verify
+
+For detailed local errors, create a `.env` file in the project root with
+`APP_ENV=dev`. If a `.env.local` exists, put the setting there instead. From
+`nafphp-demo/`, refresh Composer's autoload files and start the server.
+
+```bash
+composer dump-autoload
+php -S 127.0.0.1:8000 -t public
+```
+
+Open **http://127.0.0.1:8000/**. You should see **Hello, World!** and a link
+to the JSON endpoint. The template contains just the heading and the link, so
+the page uses your browser's default styles.
+
+![An unstyled page with the heading "Hello, World!" and the link "Try the JSON endpoint"](assets/screenshots/first-app-home.webp){ .screenshot loading=lazy }
+
+In another terminal:
+
+```bash
+curl -i http://127.0.0.1:8000/hello/Ada
+```
+
+Expect HTTP **200**, `Content-Type: application/json; charset=UTF-8` and a body containing
+`"hello": "Ada"`. An unknown path, such as `/does-not-exist`, should return **404**.
+
+Try changing `Ada` to `Lin` in the browser's address bar. The JSON changes while
+the heading on `/` stays the same. To change the heading, edit the value passed to
+`render()` in `index()`. To move the endpoint while keeping the link working,
+follow [How named routes work](deep-dive/named-routes.md).
+
+## If the result is different
+
+| What you see | What to check |
+|---|---|
+| The original welcome page | Check that you replaced `app/routes.php` in the project served by this terminal |
+| A class-not-found error | Check `App\Controllers`, the capital `C` in `app/Controllers`, and run `composer dump-autoload` from the project root |
+| `Unknown named parameter $name` | NAF passes route values by name. Check that `{name}` in the path matches `$name` in `hello()`. |
+| A missing `home` view | Check that `app/views/home.phtml` exists and that its filename matches `render('home', ...)` |
+| `/hello/Ada` returns 404 | Confirm the route uses `GET` and `/hello/{name}`, then restart the server from this project's root with `-t public` |
+| The server reports that port 8000 is in use | Stop the earlier development server, or choose a free port and use it in the browser and curl commands |
+
+For another failure, check the terminal running PHP and `logs/app.log` if it exists.
+[Troubleshooting](troubleshooting.md#routing-and-bootstrap) explains how to narrow down
+routing, autoload and bootstrap problems.
 
 ## Files and bootstrap
 
-First, establish where the application starts and where its files belong:
+Your own code lives in `app/`. How does a request find its way there when the
+server only exposes `public/`? Here's the project with the relevant files in place.
 
 ```text
 nafphp-demo/
@@ -46,8 +186,14 @@ nafphp-demo/
 └── composer.json
 ```
 
-The starter's `composer.json` maps `App\` to `app/`. Composer can therefore load
-`App\Controllers\HomeController` from `app/Controllers/HomeController.php`.
+For an application request, `public/index.php` loads `bootstrap.php`. The bootstrap
+sets the project root and loads Composer's autoloader so PHP can find the controller.
+The first call to `app()` loads the routes. Then `run()` handles the HTTP request.
+Running `php bootstrap.php` from the terminal boots the application but skips HTTP
+handling, which also makes the bootstrap useful in [commands](console.md).
+
+The following files show a minimal setup for comparison or for removing the demo.
+You can keep the starter's existing entry point and bootstrap if they already do this.
 
 ```php title="bootstrap.php"
 <?php
@@ -84,136 +230,9 @@ declare(strict_types=1);
 return [];
 ```
 
-`public/index.php` loads `bootstrap.php`, which loads Composer and runs NAF. The empty
-`app/config.php` replaces the demo configuration; you can add application settings later.
-If a `.env.local` exists, NAF loads it instead of `.env`. Put `APP_ENV=dev` there too, or move
-that file aside for this exercise so the environment matches the example.
-
-## Register two named routes
-
-With the entry point in place, tell NAF which action should answer each URL. The controller
-comes in the next step; registering its class name here does not construct it yet.
-
-```php title="app/routes.php"
-<?php
-
-declare(strict_types=1);
-
-use App\Controllers\HomeController;
-
-use function Naf\route;
-
-route()->add('GET', '/', [HomeController::class, 'index'], 'home');
-route()->add('GET', '/hello/{name}', [HomeController::class, 'hello'], 'hello');
-```
-
-Every route has a unique name. The `{name}` placeholder matches the controller argument `$name`.
-
-## Write the controller
-
-Now add the class referenced by the routes. Its `index()` action returns the home page;
-`hello()` returns JSON using the name from the URL.
-
-```php title="app/Controllers/HomeController.php"
-<?php
-
-declare(strict_types=1);
-
-namespace App\Controllers;
-
-use Psr\Http\Message\ResponseInterface;
-
-use function Naf\json;
-use function Naf\View\render;
-
-final class HomeController
-{
-    public function index(): ResponseInterface
-    {
-        return render('home', ['name' => 'World']);
-    }
-
-    public function hello(string $name): ResponseInterface
-    {
-        return json(['hello' => $name]);
-    }
-}
-```
-
-## Render the page
-
-The controller's `render('home', ...)` call needs this template. It receives `$name` from the
-controller and uses the named `hello` route for its link to the JSON endpoint.
-
-```html+php title="app/views/home.phtml"
-<?php
-
-declare(strict_types=1);
-
-use function Naf\route;
-use function Naf\View\s;
-
-?>
-<!doctype html>
-<html lang="en">
-<head>
-    <meta charset="utf-8">
-    <title>My first NAF application</title>
-</head>
-<body>
-    <h1>Hello, <?= s($name) ?>!</h1>
-    <a href="<?= s(route('hello', ['name' => 'Ada'])) ?>">Try the JSON endpoint</a>
-</body>
-</html>
-```
-
-The `s()` call escapes text for HTML. Import each helper in the file that uses it, including
-templates, and use `s()` where a dynamic value enters HTML. PHP templates do not escape
-values automatically.
-
-## Run and verify
-
-The route, controller and template are now connected. From `nafphp-demo/`, refresh Composer's
-autoload files and start the server:
-
-```bash
-composer dump-autoload
-php -S 127.0.0.1:8000 -t public
-```
-
-Open **http://127.0.0.1:8000/**: the page says **Hello, World!** and links to the JSON
-endpoint. It has no styles yet; the template contains only the heading and the link.
-
-![An unstyled page with the heading "Hello, World!" and the link "Try the JSON endpoint"](assets/screenshots/first-app-home.webp){ .screenshot loading=lazy }
-
-In another terminal:
-
-```bash
-curl -i http://127.0.0.1:8000/hello/Ada
-```
-
-Expect HTTP **200**, `Content-Type: application/json; charset=UTF-8` and a body containing
-`"hello": "Ada"`. An unknown path, such as `/does-not-exist`, should return **404**.
-
-These commands run the application through HTTP. Executing `php bootstrap.php` alone does
-not serve a page: `app()->run()` returns immediately under CLI.
-
-When these checks pass, you have followed a complete request through the application:
-the route selects an action, the action creates a response and NAF sends it to the client.
-
-## If the result is different
-
-| What you see | What to check |
-|---|---|
-| The original welcome page | Check that you replaced `app/routes.php` in the project served by this terminal |
-| A class-not-found error | Check `App\Controllers`, the capital `C` in `app/Controllers`, and run `composer dump-autoload` from the project root |
-| A missing `home` view | Check that `app/views/home.phtml` exists and that its filename matches `render('home', ...)` |
-| `/hello/Ada` returns 404 | Confirm the route uses `GET` and `/hello/{name}`, then restart the server from this project's root with `-t public` |
-| The server reports that port 8000 is in use | Stop the earlier development server, or choose a free port and use it in the browser and curl commands |
-
-For another failure, check the terminal running PHP and `logs/app.log` if it exists.
-[Troubleshooting](troubleshooting.md#routing-and-bootstrap) explains how to narrow down
-routing, autoload and bootstrap problems.
+The empty configuration drops the demo's quote setting. Keep any application
+settings you've added. [Application lifecycle](lifecycle.md) explains when to
+register services and how NAF loads plugin and application routes.
 
 ## Continue building
 
@@ -235,8 +254,8 @@ them, use these steps after checking that your own pages no longer depend on the
 
 ??? note "Optional cleanup steps"
 
-    First replace the demo's routes and bootstrap, as this tutorial does, so they no longer
-    reference `WebsiteController` or a `QuoteService` binding. Save any changes you want to
+    Check that the demo's routes have been replaced and remove any remaining
+    `QuoteService` binding in the bootstrap. Save any changes you want to
     keep, then run this from your project root:
 
     === "macOS / Linux"

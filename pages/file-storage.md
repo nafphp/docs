@@ -6,12 +6,13 @@ requires:
 
 # File storage
 
-`naf/storage` exposes named disks for local files, S3-compatible buckets and WebDAV.
-Use it for uploads, generated documents and exports. Each disk has its own adapter,
-root or remote location, and optional public URL configuration.
+An application might keep invoices private while publishing avatar images at
+public URLs. With `naf/storage` you can give each location a name and choose
+how to store its files. Each **disk** has its own local directory, S3-compatible
+bucket or WebDAV location and, where appropriate, a public URL.
 
-Configure disks in the application before calling `storage()`. Authorization, upload policy
-and file lifecycle remain application responsibilities.
+[Configure your disks](#configuration-and-visibility) before calling `storage()`.
+Your application decides who can read or upload a file and when to remove it.
 
 ## Disks
 

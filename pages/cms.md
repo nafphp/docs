@@ -1,15 +1,17 @@
 ---
 title: NafCMS
+install_instructions: inline
 requires:
   - naf/cms
 ---
 
 # NafCMS
 
-`naf/cms` adds content administration to a NAF application: localized articles,
-pages, forms, media, navigation, themes, users, permissions and audit history.
-Its page, API, content and block registries let plugins extend those workflows.
-The host owns configuration, runtime storage and the public webroot.
+If editors need to publish articles in several languages, manage media or
+update navigation, you can add NafCMS to your NAF application. Editors work
+in the administration area. Your application supplies the configuration,
+storage and public web root. Plugins can add their own pages, APIs, content
+types and blocks through the CMS registries.
 
 Use CMS 0.0.3 or newer with PHP 8.3 or 8.4, Composer 2, cURL, DOM, PDO and a PDO SQLite or MySQL driver.
 Framework 0.2.13+, CLI 0.2.2+, Form 0.2.4+ and MCP 0.2.6+ are required and installed as dependencies.
@@ -17,7 +19,9 @@ Node.js is needed only to rebuild CMS frontend assets.
 
 ## Quick start
 
-Create a disposable application, then install the CMS:
+Use a fresh project for this walkthrough. You'll replace its configuration
+and set up a local SQLite database, so you can explore the CMS without
+changing an existing site.
 
 ```bash
 composer create-project naf/app my-cms

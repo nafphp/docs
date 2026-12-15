@@ -6,8 +6,14 @@ requires:
 
 # ORM and repositories
 
-Repositories read rows as model objects; the entity manager saves them. `naf/orm` installs
-`naf/database`, which supplies the PDO connection. It does not create tables for your models.
+If several parts of your application work with the same products, a repository
+gives them one place to look up a product by SKU. The repository returns a
+model object, and the entity manager saves changes to the database.
+
+`naf/orm` installs [Database](database.md) for the PDO connection. You still
+define the tables, so you can use an existing schema or manage it with migrations.
+The example below creates its own SQLite table and can run a second time without
+inserting the same product twice.
 
 ## A complete small example
 
@@ -23,6 +29,9 @@ return ['database' => [
     'database' => BASE_PATH . '/storage/app.sqlite',
 ]];
 ```
+
+The model describes a product in PHP. In this example the scalar properties
+correspond to columns. We'll use the `tags` collection later for related records.
 
 ```php title="app/Models/Product.php"
 <?php
@@ -70,6 +79,9 @@ Override `getTableName()` when you need to customize that too.
     `null`. Public and private properties are ignored without an error, and so are properties
     holding arrays or objects (other than related entities, see below). Declare columns as
     `protected` properties with defaults, as in the example, and expose them through methods.
+
+The repository tells the shared lookup methods which class to construct for
+each row. You can add product-specific queries here as the application grows.
 
 ```php title="app/Repositories/ProductRepository.php"
 <?php

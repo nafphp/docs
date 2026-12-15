@@ -6,9 +6,13 @@ requires:
 
 # Queues and workers
 
-`naf/queue` separates job submission from execution. An HTTP handler enqueues data and returns;
-a CLI worker constructs the job and calls `execute()`. Installing Queue also installs CLI.
-The default file driver needs writable local storage and a running worker.
+After a signup, the visitor may be ready for the next page while your application
+still has work to do. With `naf/queue` the request can record a job and return a
+response. A separate process, the **worker**, picks up the job and calls `execute()`.
+
+Queue installs CLI. The default driver stores jobs in a writable local directory.
+If the worker is stopped, jobs can accumulate there until it starts again. The
+example below lets you observe those two steps separately.
 
 ```mermaid
 flowchart TD
@@ -50,12 +54,15 @@ final class RecordSignup implements QueueJobInterface
 }
 ```
 
-Jobs implement `QueueJobInterface`. The worker builds the job with
-`make(RecordSignup::class, $payload)`: a constructor parameter typed `array` receives the whole
-payload ([why](dependency-injection.md#constructor-parameters)), and other services in the
-constructor are injected as usual. Keep the payload serializable and pass identifiers or values
-rather than entity objects. Throw an exception
-to report failure. Drivers with deadletter support retain failed work for inspection/retry.
+The worker builds the `QueueJobInterface` implementation by calling
+`make(RecordSignup::class, $payload)`. The constructor's `array $payload` receives
+the queued data. You can also declare [service dependencies](dependency-injection.md#constructor-parameters)
+in the constructor.
+
+A job may run much later, so passing a user ID lets the worker load current data
+when it needs it. Keep the payload serializable. If the job fails, throw an
+exception so the worker can apply its retry policy. Drivers with deadletter
+support can retain failed jobs for inspection.
 
 ## Queueing it
 
@@ -75,16 +82,23 @@ queue()->push(RecordSignup::class, ['user_id' => 42]);
 echo "Job queued.\n";
 ```
 
-Run from the project root:
+Start in the project root with an empty queue and no other worker running.
 
 ```bash
 composer dump-autoload
 php bin/enqueue-demo.php
+```
+
+You should see `Job queued.`. At this point the script has stored the job.
+Now ask a worker to process one job and exit.
+
+```bash
 vendor/bin/naf queue:consume --once
 ```
 
-Expect `Job queued.` and then `Recorded signup for user 42`. The second command exits after
-one job. Enqueueing alone does not execute work.
+The worker prints `Recorded signup for user 42`. Keeping a worker running lets
+it pick up future jobs too. In that case, consider
+[which services live across jobs](deep-dive/service-lifetimes.md).
 
 ## Channels
 

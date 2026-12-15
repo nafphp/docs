@@ -6,9 +6,13 @@ requires:
 
 # OAuth client { #signing-in-with-a-provider }
 
-`naf/oauth-client` integrates external OAuth 2.0 and OpenID Connect sign-in with NAF Auth.
-It supplies protocol routes and verification; the application configures providers and maps
-external identities to local accounts.
+Use `naf/oauth-client` when people should sign in to your application through
+an external provider. The plugin handles OAuth 2.0 and OpenID Connect routes
+and verification. You decide which local account a verified external identity
+belongs to. NAF Auth can then apply the same permissions as for a local login.
+
+If other applications need to sign in through *your* accounts, see
+[OAuth authorization server](oauth-server.md) instead.
 
 Before enabling a provider, configure the public URL, credentials, local account source and
 link storage. Run the setup and migration steps below, then verify the complete redirect and
@@ -34,11 +38,9 @@ The plugin applies these protocol checks:
 | **Transport** | https only, and no redirects followed while credentials are in flight |
 | **Key rotation** | an unknown key id reloads the key set, once, with a cooldown |
 
-A provider whose keys cannot be read makes the login **fail**. It never makes the check optional.
-
-The configured issuer establishes which provider is trusted. Discovery metadata must name
-that issuer before its endpoints and keys are used. Unavailable keys do not disable token
-verification; they cause the login to fail.
+The configured issuer establishes which provider you trust. NAF checks the
+issuer in the discovery document before using its endpoints and keys. If the
+keys needed to verify the ID token are unavailable, sign-in fails.
 
 Provider tokens are not stored by default. Enable encrypted token storage only when the
 application needs to call provider APIs after login; see
@@ -151,15 +153,15 @@ Configure the issuer. Endpoints and signing keys are obtained from its discovery
 ],
 ```
 
-GitHub has no discovery document and issues no ID token, so its endpoints are named in the
-preset rather than read from it. Its quirks are handled for you: the credentials go where GitHub
-documents them, its API version header is sent, and an address the person has not made public is
-fetched from their verified address list instead of coming back empty.
+The GitHub preset supplies the endpoints because GitHub's OAuth flow has no
+OpenID Connect discovery document or ID token. The preset also handles the
+credential format, API version header and lookup of verified email addresses
+when the public profile omits the address.
 
-**Naming a profile endpoint does not make a provider plain OAuth2.** Protocol and profile are
-separate: give an OpenID Connect provider a `userinfo_url` and it stays OpenID Connect — the ID
-token is verified first, the profile is fetched afterwards, and it is only accepted if it
-describes the same subject. It adds to a verified identity; it never establishes one.
+For an OpenID Connect provider, you can configure a `userinfo_url` to fetch
+additional profile details. NAF first verifies the ID token and then checks
+that the profile refers to the same subject. Adding this URL leaves the
+OpenID Connect verification steps in place.
 
 A provider is plain OAuth2 when it has no issuer. Such a provider takes three URLs and, if it
 does not call its identifier `sub`, the field that holds it:
@@ -180,14 +182,13 @@ together with the client credentials and application settings described above.
 
 #### Two trust paths, and the difference between them
 
-With OpenID Connect the provider signs a statement addressed to this application, and both the
-signature and the address are verified. Without it there is nothing to sign: the identity comes
-from an authenticated call to the provider's API with the access token just exchanged for the
-code.
+With OpenID Connect, the provider issues a signed ID token for your application.
+The client verifies the signature, audience and nonce. Use this option when
+the provider supports it.
 
-Plain OAuth 2.0 sign-in relies on the authorization-code exchange and an authenticated
-profile request. It has no signed ID token with an audience and nonce to verify. Use
-OpenID Connect where the provider supports it.
+In the plain OAuth 2.0 flow there is no ID token. The client exchanges the
+authorization code for an access token and uses it to fetch the identity from
+the provider's profile API.
 
 Plain OAuth 2.0 identities use `oauth:<provider key>` as their issuer key. Renaming that
 configuration key detaches existing account links. OpenID Connect links use the verified issuer.
@@ -350,20 +351,20 @@ logins in `oauth:accounts:provider`. With one, it is used without being named.
 
 ### Identity-link integrity { #two-rules-it-enforces-for-you }
 
-**Identities are keyed on `(issuer, subject)`, never on `subject` alone.** A subject is only
-unique within its issuer; two providers can hand you the same string. The link table's primary
-key *is* that pair, so two simultaneous first logins cannot both create a link.
+**Use both issuer and subject.** Two providers can both assign the identifier
+`42` to different people. The pair `(issuer, subject)` identifies the external
+account. It's the primary key of the link table, so concurrent first sign-ins
+cannot create two links for the same identity.
 
-**Creating an account and linking it are one act.** They run in one transaction, so a failed
-link takes the half-made account with it — otherwise every retry leaves another orphan beside
-the last one. The new account is then read back through the configured source before it signs
-in: what signs in has to be what the next request will load, and the source is what decides who
-may sign in at all.
+**Create the account and its link together.** They share a transaction. If the
+link fails, the new account is rolled back too. NAF then reloads the account
+through the configured source before completing sign-in. This checks that the
+source can load it on the next request and considers it eligible to sign in.
 
-**A matching e-mail address is never a link.** Not even a verified one: anybody who can get a
-provider to assert an address could then walk into the account that uses it. Attaching a second
-provider is a separate act, performed by somebody already signed in — and the person who
-finishes it must be the person who started it:
+**Link another provider from a signed-in account.** Even a verified email
+address alone cannot establish that two provider accounts belong to the same
+person. An explicit connection lets the signed-in user choose the provider.
+The person completing the connection must be the one who started it.
 
 ```html+php
 <a href="<?= route('oauth.connect', ['provider' => 'github']) ?>">Connect GitHub</a>
@@ -491,11 +492,10 @@ consent was withdrawn.
 
 ### Granted scopes { #without-consent-there-is-no-access-and-consent-is-not-what-you-asked-for }
 
-What the application may do is decided entirely by the scopes on the consent screen. Ask for
-nothing beyond `openid email profile` — the default — and there is no API access at all.
-
-A provider may grant fewer scopes than requested. Inspect `$token->scope` and use
-`$token->grants(...)` before an API operation that needs a specific grant.
+The default `openid email profile` scopes cover sign-in and profile information.
+If a feature needs another API, request its scopes and check what you received.
+A provider can grant fewer scopes than you asked for. Inspect `$token->scope`
+and use `$token->grants(...)` before calling that API.
 
 ### Incremental consent { #ask-when-the-feature-is-used-not-at-the-login }
 
@@ -512,16 +512,17 @@ Google may omit refresh tokens on later sign-ins. Enabling storage after users h
 signed in can therefore require renewed consent. `grantUrl()` forces consent for its request;
 normal login does not.
 
-**Unlinking is not revoking.** Deleting the link only makes the application forget; the permission
-stays listed in the person's account at the provider, looking current. `Tokens::forget()` tells the
-provider first and then deletes, and belongs wherever an account is unlinked.
+Removing a local link alone leaves the grant in the user's account at the
+provider. When unlinking an account, use `Tokens::forget()` to request
+revocation at the provider before removing the stored credentials.
 
 ---
 
 ## Verification failures { #when-it-does-not-verify }
 
-Every failure is an `OAuthException` carrying a short, stable `reason` alongside its message, so
-an error page can tell a cancelled login from an expired one without matching on prose:
+An `OAuthException` carries a stable `reason` alongside its message. Use this
+value to decide what to show someone who cancelled a login or whose session
+expired. The supported reasons are listed below.
 
 `provider_error`, `state_missing`, `state_unknown`, `code_missing`, `provider_mismatch`,
 `token_request_failed`, `id_token_missing`, `id_token_invalid`, `nonce_mismatch`,
@@ -530,26 +531,26 @@ an error page can tell a cancelled login from an expired one without matching on
 `subject_mismatch`, `not_linked`, `already_linked`, `initiator_mismatch`, `no_initiator`,
 `account_unavailable`, `registration_refused`, `consent_required`, `refresh_failed`, `no_scopes`.
 
-`already_linked` means exactly that — an integrity violation and nothing else. A dropped
-connection or a value too long for its column surfaces as the database error it is, rather than
-hiding a broken installation behind a message that sounds like ordinary use.
+The `already_linked` reason identifies a database integrity violation while
+linking an account. A dropped connection or a value too long for its column
+surfaces as a database error. Check the connection or schema in those cases.
 
-A misconfiguration raises `ConfigurationException` instead, and is left to surface the way every
-other bug in your application does — it is addressed to you, not to a visitor.
+A `ConfigurationException` points to the application's settings. Check the
+configured provider and its credentials before asking the visitor to try again.
 
 ---
 
 ## Provider metadata
 
-Discovery documents and signing keys are cached under `storage/oauth` for a day, so a login
-costs no extra request. Point `oauth:cache_path` somewhere else when that directory is not
-writable, or when several servers should share one cache. A token signed with a key id we have not seen reloads the key set once —
-which is what a rotation looks like from here — and a cooldown keeps invented key ids from
-turning into a stream of outbound requests. A failed reload keeps using what is cached and backs off before trying again, so a provider that
-is down does not turn every login into another outbound request. It never degrades into
-accepting an unverified token — and it does not lean on stale metadata forever either: once the
-cache has been expired for a day without the provider answering, logins fail with something an
-operator can act on.
+NAF caches discovery documents and signing keys under `storage/oauth` for a day
+to avoid fetching them on every login. Use `oauth:cache_path` to choose another
+writable location or share the cache between servers.
+
+An unfamiliar key ID can mean the provider has rotated its keys. NAF reloads
+the key set once and applies a cooldown to limit repeated requests. If the
+provider is unavailable, NAF keeps the cached data and waits before retrying.
+Tokens still need to pass verification. After the cache has been expired for
+a day without a successful refresh, logins fail until the provider is available.
 
 ---
 

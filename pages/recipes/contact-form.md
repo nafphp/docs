@@ -1,5 +1,6 @@
 ---
 title: A contact form
+install_instructions: inline
 requires:
   - naf/form
   - naf/view
@@ -9,36 +10,37 @@ requires:
 
 # A contact form
 
-Build a form that shows validation errors beside the submitted values and redirects after a
-valid message. You will capture the message in a local outbox so you can inspect the complete
-flow without configuring a mail server.
+A visitor who mistypes one field should be able to correct it without losing the
+rest of the message. Once the message is accepted, refreshing the page should leave
+the outbox unchanged. We'll use those two outcomes to decide when to render the
+form and when to redirect.
 
 | Result | Packages | Starting point |
 |---|---|---|
 | A validated message, local mail outbox and success redirect | Starter + `naf/mail` | [Your first application](../first-app.md) |
 
-Choose this scenario when a website needs to accept a message. If you only need to display
-pages, start with [the small website](small-website.md). [Compare all scenarios](index.md).
-
-Start from [Your first application](../first-app.md), then install Mail and Framework 0.2.15+ for body-only reads.
+Keep the home page and greeting from the first application. If its development
+server is still running, stop it with Ctrl+C. From the project root, add Mail.
+The current starter already includes View, Form and Session.
 
 ```bash
-composer require naf/mail 'naf/framework:^0.2.15'
+composer require naf/mail
 ```
 
-Starter 0.2.4+ already supplies View, Session and Form 0.2.4, including `csrf()->token()`
-and CSRF checks for every unsafe method. Each titled block is a complete file; create
-missing directories and replace the tutorial's corresponding files. If you combine
-recipes, merge their routes and service bindings instead of discarding the existing ones.
+This recipe uses Framework 0.2.15+ for body-only input and Form 0.2.4+.
+[Starter 0.2.6 and later](../install.md#starter-versions-and-updates) include both.
 
-??? note "Applications from older starters"
-    Starters 0.2.2 and 0.2.3 lock Form 0.2.2. Before using this template, update with
-    `composer require 'naf/form:^0.2.4' --with-all-dependencies`.
+??? note "Continuing from an older starter"
+    If your installed versions are older, update them before working through the example.
 
-This local exercise writes messages to `storage/mail/` and shows a thank-you after redirecting.
-It works without a mail server and sends nothing externally. For automated tests that only
-need an in-memory list, see [the dummy transport](../mail.md#testing-without-a-mail-server). [Handling a POST
-request](post-requests.md) explains the underlying request flow.
+    ```bash
+    composer require 'naf/framework:^0.2.15' 'naf/form:^0.2.4' --with-all-dependencies
+    ```
+
+Each titled block is a complete file. If you have other features in this project,
+merge the new routes and settings into your existing files. This exercise stores
+mail locally in `storage/mail/` so you can inspect it without sending anything.
+For an in-memory alternative, see the [dummy transport](../mail.md#testing-without-a-mail-server).
 
 ## A local mail outbox
 
@@ -72,8 +74,8 @@ final class FileTransport implements TransportInterface
 }
 ```
 
-Select it in the `mail:transport` setting. This replaces the tutorial's empty configuration;
-merge the `mail` key if your configuration already has other settings:
+Select it in the `mail:transport` setting. This is the complete configuration for the
+exercise. If you still have the starter's quote setting, you can keep it alongside `mail`.
 
 ```php title="app/config.php"
 <?php
@@ -241,20 +243,27 @@ composer dump-autoload
 php -S 127.0.0.1:8000 -t public
 ```
 
-Open **http://127.0.0.1:8000/contact**. Invalid fields return HTTP 422 with errors and the
-submitted values. A valid name, email and message of at least ten characters redirects back
-with a thank-you. Inspect the new JSON file in `storage/mail/`; it contains the message.
-Reloading removes the flash message. A POST without a valid `_csrf` token returns 400.
+Open **http://127.0.0.1:8000/contact**. Enter `Ada`, `ada@example.com` and the
+message `Hello`. Send the form. You should see “At least 10 characters.” The
+response has status 422, your values are still there and the outbox has no new file.
+A valid email address lets the browser submit the form so you can see NAF's validation.
+
+Change the message to `Hello from Berlin!` and send it again. The browser follows a
+redirect back to the form. Look for the thank-you and one new JSON file in
+`storage/mail/`. Refresh the page. The notice disappears and the file remains.
 
 === "Invalid input (422)"
 
-    ![The contact form after submitting "not-an-address" and a short message: the fields keep their values and show "Please enter a valid email address." and "At least 10 characters."](../assets/screenshots/contact-form-errors.webp){ .screenshot loading=lazy }
+    ![The form keeps the name, email and short message and shows “At least 10 characters.” beside the message](../assets/screenshots/contact-form-errors.webp){ .screenshot loading=lazy }
 
 === "After a valid message"
 
     ![The contact form after the redirect, with the notice "Thank you — we will get back to you." above empty fields](../assets/screenshots/contact-form-sent.webp){ .screenshot loading=lazy }
 
-The recipe adds no stylesheet, so the browser's default form styles are expected.
+The form uses the browser's default styles. To follow the POST and the subsequent
+GET through the controller, template and session, see
+[What survives a redirect](../deep-dive/redirects.md). A POST without a valid
+`_csrf` token returns 400 before the controller runs.
 
 ## If the result is different
 

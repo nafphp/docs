@@ -27,11 +27,11 @@ def _transitive(pkg, seen):
 
 def on_page_markdown(markdown, page, config, files):
     req = page.meta.get("requires") or []
-    if not req:
+    if not req or page.meta.get("install_instructions") == "inline":
         return markdown
 
     lines = ['!!! info "Required packages"', "",
-             '    In an existing NAF application:', "",
+             '    If your project does not already include the following packages, add them with Composer.', "",
              "    ```bash", "    composer require " + " ".join(req), "    ```", ""]
 
     extra = set()
@@ -40,7 +40,7 @@ def on_page_markdown(markdown, page, config, files):
     extra -= {r.split("/", 1)[1] for r in req}
     if extra:
         names = ", ".join(f"`naf/{e}`" for e in sorted(extra))
-        lines.append(f"    Also installs these transitive dependencies: {names}.")
+        lines.append(f"    Composer also installs {names}.")
         lines.append("")
 
     position = markdown.find("\n## ")

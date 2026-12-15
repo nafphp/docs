@@ -4,10 +4,14 @@ title: Application lifecycle
 
 # Application lifecycle
 
-The first `app()` call boots NAF. `app()->run()` then handles the HTTP request. Existing
-applications continue to use this bootstrap. Framework 0.2.12+ also provides `handle()` for
-a supplied PSR-7 request; adopting it is optional. This order determines where to register
-services, routes and listeners.
+You can register a route to a controller before the controller's services are ready.
+The distinction that makes this work is timing. The first `app()` call boots NAF
+and loads the route definitions. Later, `run()` handles the request and NAF builds
+the controller for the route that matched.
+
+If you're deciding where a registration belongs, start with
+[code locations and timing](#code-locations-and-timing). For tests that supply
+their own PSR-7 requests, Framework 0.2.12+ also offers [`handle()`](#handle-a-supplied-request).
 
 ## Application boot
 
@@ -94,9 +98,9 @@ After sending headers, NAF dispatches `response.body` before writing the body, t
 `response.end` afterwards. An exception during request handling enters the error path:
 an `exception` listener may return a response, otherwise the error handler renders one.
 
-Routing and controller exceptions enter the [error path](errors.md). An `exception` listener
-can return a response; otherwise the error handler renders one. Normal emission terminates
-the request. Controllers return responses rather than echoing output or sending headers.
+This [error path](errors.md) also covers routing and controller exceptions. A
+controller can return its response to NAF and let the normal emission step send
+the headers and body and end the request.
 
 See [Events](events.md#request-lifecycle) for payloads and replacement behavior. To change
 headers, return a new response from `response.header`. A response returned from
@@ -127,6 +131,7 @@ emission, and a running HTTP application to verify the emitted response.
 Framework 0.2.9+ also registers the core guard rules under CLI, so View rendering and HTML
 escaping work in commands and workers after boot.
 
-Workers can process many jobs in one process. Shared services and plugin state can survive
-between jobs; do not keep request identities or mutable job data in shared services. Bound
+Workers can process many jobs in one process. [Shared services](deep-dive/service-lifetimes.md)
+and plugin state can survive between jobs. Keep request identities and mutable job data
+local to the operation that uses them. Bound
 worker lifetimes and restart them after deployments. See [Queues](queues.md) and [Testing](testing.md).

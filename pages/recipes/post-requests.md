@@ -1,15 +1,21 @@
 ---
 title: Handling a POST request
+install_instructions: inline
 requires:
   - naf/form
 ---
 
 # Handling a POST request
 
-A POST handler reads input, validates it, calls application logic and returns a response.
-Follow that sequence here, then use a linked recipe to try it in a complete application. Start from
-[Your first application](../first-app.md). The starter includes the form and session packages
-used below. APIs can follow the same input flow with their own authentication and CSRF policy.
+The interesting part of a POST handler is often what happens after you've checked
+the input. If a form needs a correction, the visitor will want to keep the text
+they've entered. If the operation succeeded, they'll want to refresh the result
+without sending it again.
+
+Start with [Your first application](../first-app.md), which already includes Form
+and Session. The fragments here explain the decisions in a submission handler.
+For complete files, choose one of the examples below. APIs follow the same input
+checks with their own authentication and CSRF policy.
 
 ## Choose a worked scenario
 
@@ -118,9 +124,11 @@ use function Naf\route;
 return redirect(route('contact'));
 ```
 
-Redirecting after success makes a browser reload repeat the GET instead of submitting the
-successful POST again. It does not prevent deliberate duplicate requests; operations such as
-payments still need application-level idempotency.
+The browser follows the redirect with a GET. Refreshing now repeats that GET.
+If two submissions arrive before the first redirect, both can still run. For an
+operation such as a payment, the application needs to recognise repeats and apply
+the operation only once. [What survives a redirect](../deep-dive/redirects.md)
+shows the request sequence in the contact form.
 
 On validation failure, return the form with errors and submitted values, usually with status
 422. Validate before performing side effects so this response does not represent partial success.

@@ -1,19 +1,21 @@
 ---
 title: Alexa+ MCP server
+install_instructions: inline
 requires:
   - naf/alexa
 ---
 
 # Alexa+ MCP server
 
-`naf/alexa` prepares a NAF MCP endpoint for an Alexa+ add-on. It reuses the existing MCP
-transport and tool registry, OAuth authorization server, database migrations and console.
-It supplies configuration defaults, separate OAuth client setup, local diagnostics and an
-optional Amazon manifest export. Application tools and business rules stay in the host.
+This guide connects an Alexa+ add-on to a NAF application that reports service
+status. The `service_status` tool returns public information, so you can test
+the exchange with a service token before adding customer account linking.
 
-The example exposes one public `service_status` tool, authenticated with a service token.
-It needs no customer account linking. The NAF setup and HTTP exchange are tested against
-published packages by this documentation's example runner.
+`naf/alexa` brings together the MCP tool registry, OAuth authorization server,
+migrations and console. It provides setup commands, diagnostics and an optional
+Amazon manifest export. You supply the tool and the rules for the data it returns.
+The local example runner checks the NAF setup and HTTP exchange against published
+packages.
 
 ```mermaid
 flowchart TD

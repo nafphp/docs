@@ -1,7 +1,9 @@
 ---
 title: A login form
+install_instructions: inline
 requires:
   - naf/auth
+  - naf/orm
   - naf/form
   - naf/view
   - naf/session
@@ -9,32 +11,31 @@ requires:
 
 # A login form
 
-Build a browser login with a protected account page and a logout form. You will use NAF's
-authentication and session services to check credentials and keep a verified user signed in
-across requests.
+A login form has two jobs here. It needs to verify a password once, then let the
+visitor open a protected page on a later request. You'll also see how logout changes
+what happens when the same visitor goes back to that page.
 
 | Result | Packages | Starting point |
 |---|---|---|
-| Login, protected account page and CSRF-protected logout | Starter + `naf/auth`; `pdo_sqlite` for demo accounts | [Authentication quickstart](../auth.md#quickstart) |
+| Login, protected account page and logout | Starter, `naf/auth`, `naf/orm` and `pdo_sqlite` for demo accounts | [Authentication quickstart](../auth.md#quickstart) |
 
-Choose this scenario for browser sessions and private pages. Public websites and read-only
-public APIs can start without accounts; [compare the scenarios](index.md).
+Complete the [authentication quickstart](../auth.md#quickstart) through **Create
+a local test account**. It builds on [Your first application](../first-app.md) and
+sets up a SQLite database, a user model and a demo account. When you see
+`Demo account ready.` in the terminal, you're ready to sign in locally with
+**demo** and **local-demo-password**.
 
-First complete [the authentication quickstart](../auth.md#quickstart), including its SQLite
-config, user model and seed command. It builds on [Your first
-application](../first-app.md). These steps provide the account **demo** with password
-**local-demo-password** for local use. Starter 0.2.4+ supplies Form 0.2.4 and Session,
-including `csrf()->token()`, which the templates use.
+The current starter includes Session, Form and the Framework 0.2.15+ `body()`
+accessor. Reading only the submitted body keeps URL parameters from supplying
+missing credentials.
 
-Read credentials only from the submitted body. Install the framework version that provides `body()`.
+??? note "Continuing from an older starter"
+    This recipe uses Framework 0.2.15+ and Form 0.2.4+. If your versions are older,
+    update them before adding the routes.
 
-```bash
-composer require 'naf/framework:^0.2.15'
-```
-
-??? note "Applications from older starters"
-    Starters 0.2.2 and 0.2.3 lock Form 0.2.2. Before using these templates, update with
-    `composer require 'naf/form:^0.2.4' --with-all-dependencies`.
+    ```bash
+    composer require 'naf/framework:^0.2.15' 'naf/form:^0.2.4' --with-all-dependencies
+    ```
 
 Each titled block below is a complete file. Keep the authentication bootstrap and config.
 Replace the routes, or merge the named routes when combining recipes.
@@ -216,6 +217,9 @@ use function Naf\route;
 </form>
 ```
 
+If the first application's server is still running, stop it with Ctrl+C.
+From the project root, refresh the autoloader and start the server.
+
 ```bash
 composer dump-autoload
 php -S 127.0.0.1:8000 -t public
@@ -229,12 +233,15 @@ Check the complete flow in the browser:
    that page to check that the session keeps you signed in.
 3. Use the logout button. Expect to return to `/login`; a direct visit to `/account` now returns 401.
 
-Submissions without a valid CSRF token return 400. `csrf()->token()` reuses the session's
-token, so additional forms and open tabs remain valid.
+Submissions without a valid CSRF token return 400. Forms in the same session
+can share the token returned by `csrf()->token()`. After signing in or out,
+reload forms opened before that change to pick up the current token.
 
 ## Keep a browser signed in
 
-With `naf/auth` 0.2.5 or later, offer an unchecked checkbox on the login form
+The login above already survives a page reload. If you also want people to return
+after their browser session ends, `naf/auth` 0.2.5 or later lets you offer that
+choice. This part is optional. Start with an unchecked checkbox on the login form
 for people who want to remember their own device. Use HTTPS and a distinct cookie
 name for each application on the same host. The following services live in
 `Naf\Auth\Remember`.

@@ -19,13 +19,14 @@ mkdocs serve
 
 Read [DOCUMENTATION_STYLE.md](DOCUMENTATION_STYLE.md) before changing prose or examples.
 The website lists all chapters in one navigation, grouped by reader task: getting started,
-fundamentals, web pages, tutorials, data, background work, integrations, security and identity,
+fundamentals, web pages, tutorials, Deep Dive, data, background work, integrations, identity and security,
 extending NAF and operating. Reference pages and applications built with NAF follow these
 guides. Keep the complete chapter list available from every page when reorganizing the
-navigation. Each chapter declares package
-requirements in front matter; the hook renders install commands and transitive dependencies
-after its introduction. Keep existing page URLs and useful heading anchors when reorganizing
-content: change `nav:` rather than moving files.
+navigation. Chapters declare package requirements in front matter. The hook renders
+install commands and transitive dependencies after the introduction. When a tutorial includes its own installation steps or starts
+with all dependencies installed, keep the requirements and set `install_instructions: inline`
+so readers get one set of instructions for that starting point. To preserve page URLs
+and useful heading anchors, reorganize content through `nav:` and keep files in place.
 
 The Plugins section includes the [Flow chapter](pages/flow.md). Its complete PHP and
 HTML-fragment example is copied into a fresh application and checked against the published
@@ -47,6 +48,8 @@ service tests, supplied-request tests, HTTP smoke tests, plugin discovery, appli
 streamed downloads, queue failure/retry, scheduling, MCP scopes and a fake HTTP transport.
 The request-handling example updates Framework to 0.2.12+ and checks sequential supplied
 requests without emission; HTTP smoke tests still verify the actual server response.
+The Deep Dive checks change a route path, follow an encoded name, replace a shared
+service and follow a redirect through the contact form and its local outbox.
 The small scenarios check shared layouts,
 HTML escaping, bounded query input, response headers and sanitized JSON failures.
 Separate controller and view fixtures check named route arguments, constructor injection,

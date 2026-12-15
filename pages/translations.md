@@ -6,11 +6,12 @@ requires:
 
 # Translations
 
-`naf/i18n` loads translations from JSON files and replaces named placeholders. `t()` returns
-the translation for the current language, or the key when a translation is unavailable.
+If the same greeting appears on several pages, give it one key and keep its
+wording in a JSON file for each language. `naf/i18n` looks up that key in the
+current language and fills in any named placeholders. If a translation is missing,
+you'll see the key itself, which helps you spot gaps while working on a page.
 
-Create one file per language under `app/Resources/lang/`, or configure another application
-translation path. Language selection is described below.
+Create the files under `app/Resources/lang/` or configure another translation path.
 
 ## Translating a string
 
@@ -20,7 +21,7 @@ use function Naf\I18n\t;
 echo t('welcome');
 ```
 
-with `app/Resources/lang/en.json`:
+For English, add the matching key to `app/Resources/lang/en.json`.
 
 ```json
 {
@@ -51,9 +52,9 @@ array passed by accident leaves the placeholder standing instead of printing `Ar
 
 ## A complete bilingual example
 
-Start from [Your first application](first-app.md), run `composer require naf/i18n` and add
-these complete files. Both languages use the same keys; the placeholder moves with the
-sentence, rather than being concatenated around translated fragments.
+With `naf/i18n` installed in [Your first application](first-app.md), add these
+files. Both languages use the same keys. Each translation can put the placeholder
+where it sounds natural in that language.
 
 ```json title="app/Resources/lang/en.json"
 {

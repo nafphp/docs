@@ -4,15 +4,18 @@ title: Installation
 
 # Installation
 
-Start a local NAF application and check its first HTTP response. For your first project,
-use the starter below; it provides the application layout and a working welcome page.
-The [core-only project](#core-only-project) is an alternative for a small HTTP service.
-The Composer vendor is **`naf`**; `nafphp` is the GitHub organisation.
+The starter gives you a working website with routes, templates and a form. It's a
+useful starting point even if you plan to replace the welcome page right away. You can
+check that PHP and Composer are set up correctly before adding your own code.
+
+If you're building a webhook or a JSON service, the [core-only project](#core-only-project)
+shows which files you need when you choose the packages yourself. Both approaches use
+the same routing and response helpers.
 
 ## Requirements
 
 - PHP 8.3 or newer and Composer.
-- PHP's JSON extension. Forms also use `mbstring`; database access needs PDO and its driver.
+- PHP's JSON extension and, for the starter's form package, `mbstring`.
 - A writable project directory. Sessions and logs need writable storage at runtime.
 
 Starter **0.2.5** and later run without PDO. Database-backed
@@ -26,7 +29,8 @@ features still need PDO and their database driver.
 
 ## Start with the application skeleton
 
-Run this from the directory in which you keep your projects:
+Run these commands from the directory where you keep your projects. The Composer
+vendor is `naf`. You'll also see `nafphp` as the organisation name on GitHub.
 
 === "macOS / Linux"
 
@@ -44,35 +48,33 @@ Run this from the directory in which you keep your projects:
     $env:APP_ENV = "dev"; php -S 127.0.0.1:8000 -t public
     ```
 
-`APP_ENV=dev` selects detailed local error pages for this server process. You can instead
-put `APP_ENV=dev` into a `.env` file in the project root, which works on every platform;
-[Your first application](first-app.md) does that.
+The `-t public` option keeps the rest of the project outside the web root.
+`APP_ENV=dev` enables detailed errors for local development. You can also put that
+setting in a project-level `.env` file, as in [Your first application](first-app.md).
 
 Open **http://127.0.0.1:8000/**. You should see the NAF welcome page:
 
 ![The starter's welcome page with the headline "It works. Now make it yours.", buttons for the first application and a fresh start, and a quote panel](assets/screenshots/starter-welcome.webp){ .screenshot loading=lazy }
 
-Stop the development server with Ctrl+C. Keep it bound to localhost; on a deployed site,
-configure the web server's document root as this project's `public/` directory.
+The starter includes `naf/framework`, `naf/view` and `naf/form`. Composer also installs
+`naf/session` because Form uses it to keep a CSRF token across requests.
 
-The starter installs `naf/framework`, `naf/view` and `naf/form`; `naf/session` arrives through
-the form package. It also registers the `App\` namespace with Composer.
+Try the form and the JSON request on the welcome page. Both use that token. The form
+validates your input without sending or storing a message. The page uses `fetch()` to
+show field errors and the JSON response alongside the HTTP status. You can also submit
+the form without JavaScript.
 
-The welcome page links to the source files that produce it and includes two interactive
-examples: a contact form and a JSON request. They use `fetch()` to show field errors,
-success feedback, the JSON response and the HTTP status without leaving the page; the
-normal form submission still works without JavaScript. Both examples are protected by the
-form plugin's CSRF check. The contact form only validates; it does not send or store a
-message. **Start fresh** opens the cleanup steps, with Copy buttons for the terminal
-commands; it does not delete files itself. The `showQuote` setting in `app/config.php`
-switches the rotating quote panel off.
+If you'd like to see how a setting reaches the page, set `showQuote` to `false` in
+`app/config.php` and refresh. The welcome template reads that setting when deciding
+whether to include the quote panel. **Start fresh** shows cleanup instructions and
+copyable commands. It leaves the files in place.
 
 ![The welcome page's two demonstrations: a contact form, and a JSON request for the name Ada that shows HTTP 200 and the response body](assets/screenshots/starter-demos.webp){ .screenshot loading=lazy }
 
-Continue with [Your first application](first-app.md). It replaces the starter demonstration
-with complete files you can copy, then verifies both an HTML page and a JSON endpoint.
-You can follow it directly after a fresh installation. If you are continuing an older project,
-check [starter versions and updates](#starter-versions-and-updates) first.
+When you're ready, stop the server with Ctrl+C and continue with
+[Your first application](first-app.md). You'll keep the starter's setup and give the
+home page a new purpose. If you're returning to an older project, check
+[starter versions and updates](#starter-versions-and-updates) first.
 
 ### If the welcome page does not appear
 

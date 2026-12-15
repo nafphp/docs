@@ -52,11 +52,10 @@ def shot(page, name, selector=None):
     print(f'  wrote {path.relative_to(ex.PAGES.parent)}', flush=True)
 
 
-def submit(page, selector='button[type="submit"]'):
-    """Submit a form to the server, skipping the browser's own validation, and wait for the reply."""
-    page.evaluate("document.querySelectorAll('form').forEach(form => form.noValidate = true)")
+def submit(page):
+    """Submit through the same browser validation the reader sees."""
     with page.expect_navigation():
-        page.click(selector)
+        page.click('button[type="submit"]')
 
 
 def console(root, name, *arguments):
@@ -123,18 +122,17 @@ def capture_error_pages(playwright, root):
 def capture_contact(playwright, starter, tmp):
     root = tmp / 'contact'
     first_app(starter, root)
-    ex.run([*ex.COMPOSER, 'require', 'naf/mail', 'naf/framework:^0.2.15', '--no-interaction', '--prefer-dist'], root)
+    ex.run([*ex.COMPOSER, 'require', 'naf/mail', '--no-interaction', '--prefer-dist'], root)
     ex.copy_examples('recipes/contact-form.md', root)
     ex.run([*ex.COMPOSER, 'dump-autoload', '--no-interaction'], root)
     with ex.server(root) as client, browser_page(playwright, 640, 400) as page:
         page.goto(client.base + '/contact')
         page.fill('#name', 'Ada')
-        page.fill('#email', 'not-an-address')
-        page.fill('#message', 'Too short')
+        page.fill('#email', 'ada@example.com')
+        page.fill('#message', 'Hello')
         submit(page)
         shot(page, 'contact-form-errors', selector='body')
-        page.fill('#email', 'ada@example.com')
-        page.fill('#message', 'A message that is long enough.')
+        page.fill('#message', 'Hello from Berlin!')
         submit(page)
         shot(page, 'contact-form-sent', selector='body')
 

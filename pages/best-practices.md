@@ -4,9 +4,13 @@ title: Best practices
 
 # Best practices
 
-Start with the complete files in [Your first application](first-app.md). In reference chapters,
-short snippets demonstrate one API and may belong inside an existing method; recipe blocks
-with file titles contain complete files.
+When a route grows, it helps to ask which parts of it you'd still need if the
+same task ran from a console command. A product lookup or a pricing rule would
+still apply. Reading a query parameter and choosing an HTTP status belong to
+the web request. That distinction gives you a practical place to split the code.
+
+The examples here build on [Your first application](first-app.md). The linked
+tutorials include complete files if you'd like to see the pieces together.
 
 ## Keep HTTP handling in controllers
 
@@ -24,10 +28,10 @@ shows successful lookups, invalid input and a missing resource.
 
 Use the container to select an implementation or configure a service. Use an
 [event](events.md) when independent listeners should react to a completed application
-operation, such as recording an audit entry after an import. A custom event needs both
-a dispatch site and registered listeners; naming it alone does nothing. Keep an operation's
-required business rules in the service that performs it so they cannot be skipped by a
-missing listener.
+operation, such as recording an audit entry after an import. Register the listeners
+during bootstrap and dispatch the event where the operation succeeds. Keep required
+business rules in the service that performs the operation so they still run if a
+listener is missing.
 
 Check the [existing packages](choosing-packages.md) and their configuration before adding
 another renderer, mailer or dispatcher. If an application helper is useful, import it from
@@ -43,9 +47,14 @@ Use `get()` or `all()` when both sources are acceptable. Decode raw JSON explici
 malformed input needs a distinct 400 response. Validate types and values before writing
 to storage. See [Handling a POST request](recipes/post-requests.md).
 
-`database()` returns PDO, so queries use prepared statements. Model finders belong to an
-[ORM repository](orm.md), not to PDO. Keep credentials in the environment and configuration in
-`app/config.php`; do not interpolate untrusted input into SQL or filenames.
+For SQL, [Database](database.md) gives you a configured PDO connection for
+prepared statements. Bind user input as values to keep it separate from the SQL.
+To work with model objects, use an [ORM repository](orm.md). Keep credentials
+in the environment and connection settings in `app/config.php`.
+
+For [downloads](file-downloads.md), use a validated identifier to look up a
+file the visitor may access. Building a filename directly from user input could
+let the visitor choose a different file.
 
 ## Return the right response
 
@@ -55,7 +64,8 @@ unexpected API failures. See [Errors and aborting](errors.md).
 
 After a successful browser form submission, redirect to a GET route. On validation failure,
 render the submitted values and errors in the current request. `memory()` does not persist
-values across a redirect.
+values across a redirect. [What survives a redirect](deep-dive/redirects.md)
+follows both outcomes through the contact form.
 
 ## Escape at the output boundary
 

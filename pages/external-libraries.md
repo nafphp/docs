@@ -4,9 +4,14 @@ title: External libraries
 
 # External libraries { #using-external-libraries }
 
-NAF can use ordinary Composer libraries through configuration and container bindings.
-Check whether an existing [NAF package](choosing-packages.md) meets the requirement first.
-Register external services in root `bootstrap.php`, before their consumers are constructed.
+You can bring a Composer library into a NAF project even when it has no NAF
+plugin. If several controllers need the same configured instance, register a
+factory in the root `bootstrap.php` before those controllers are constructed.
+[When services are shared](deep-dive/service-lifetimes.md) explains why that
+timing matters.
+
+For common integrations, check [Choosing packages](choosing-packages.md) first.
+A plugin may already provide the configuration and service registration you need.
 
 The examples below are integration fragments. They assume a bootstrapped application and
 the library-specific setup described in each section.

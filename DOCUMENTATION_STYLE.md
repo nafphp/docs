@@ -3,6 +3,21 @@
 Write for developers who know PHP and Composer but are new to NAF. Explain conventions and
 observable behavior. The published packages are the API authority.
 
+## Explain decisions in context
+
+Assume a working knowledge of PHP, Composer and HTTP. Spend the reader's time on the
+particular choices NAF makes. Show what a setting, argument or registration changes in
+a real application. A useful review question is “What can the reader change after this
+example, and which sentence helps them predict the result?”
+
+Introduce a technical term where it helps explain a decision. A restriction is easier
+to act on when readers can see its consequence and how to recover. Keep references
+concise. When a topic crosses several chapters, use a Deep Dive to follow one example
+through the relevant mechanisms and link back to the task guides.
+
+Tutorials that give their own setup steps can use `install_instructions: inline`
+alongside `requires:`. Review the rendered result to catch competing install commands.
+
 ## Language
 
 Use clear English, active sentences and sentence case for headings. Address readers directly
