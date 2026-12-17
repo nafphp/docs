@@ -34,4 +34,4 @@ Published packages, their required dependencies and optional integrations. Gener
 | **`naf/session`**<br><span style="font-weight:400">NAF Session Plugin for storing data across requests.</span> | `v0.2.4` | `naf/framework` | `naf/database` | `>=8.3` |
 | **`naf/storage`**<br><span style="font-weight:400">Provider-independent file storage with named disks and streams for NAF.</span> | `v0.1.0` | `naf/framework` | `naf/client` | `>=8.3` |
 | **`naf/view`**<br><span style="font-weight:400">NAF View Plugin with simple templating.</span> | `v0.2.5` | `naf/framework` | — | `>=8.3` |
-| **`naf/websocket`**<br><span style="font-weight:400">A WebSocket server for NAF hosts, in plain PHP: it carries that something changed, never what.</span> | `v0.1.1` | `naf/framework` | — | `>=8.3` |
+| **`naf/websocket`**<br><span style="font-weight:400">A WebSocket server for NAF hosts, in plain PHP: it carries that something changed, never what.</span> | `v0.1.2` | `naf/framework` | — | `>=8.3` |

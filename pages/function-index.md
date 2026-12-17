@@ -241,7 +241,7 @@ Version **v0.2.5** · [Views and templates](views.md)
 
 ## naf/websocket
 
-Version **v0.1.1** · [WebSocket notifications](websocket.md)
+Version **v0.1.2** · [WebSocket notifications](websocket.md)
 
 | Signature | Purpose | Namespace to import from | Guide |
 | --- | --- | --- | --- |
