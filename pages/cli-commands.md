@@ -138,7 +138,7 @@ Version **v0.2.4** · [Scheduled jobs](scheduling.md)
 
 ## naf/websocket
 
-Version **v0.1.1** · [WebSocket notifications](websocket.md)
+Version **v0.1.2** · [WebSocket notifications](websocket.md)
 
 | Command | Purpose | Arguments | Options |
 | --- | --- | --- | --- |
